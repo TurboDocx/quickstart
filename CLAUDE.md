@@ -10,7 +10,7 @@ An [Agent Skills](https://agentskills.io) plugin containing two skills for Turbo
 
 2. **`/turbodocx-html-to-docx`** — Sets up `@turbodocx/html-to-docx` in a Node.js/TypeScript project to convert HTML strings to Word documents. Installs the package, creates a helper module, and generates framework-appropriate integration code.
 
-Both skills are *build-time* — they embed code into the user's project. For *runtime* agent access to the TurboDocx platform without the UI, see the separate MCP server (planned).
+Both skills are *build-time* — they embed code into the user's project. For *runtime* agent access, `turbodocx-sdk` also covers connecting an assistant to the TurboDocx MCP server (`https://mcp.turbodocx.com/mcp`, API key as a Bearer header): `skills/turbodocx-sdk/references/mcp.md`, sourced from the Docs page `docs/Integrations/Claude-MCP.md`.
 
 ## Repo Structure
 
@@ -27,6 +27,7 @@ skills/
       java.md                       # Java SDK code templates
       ruby.md                       # Ruby SDK code templates
       env-vars.md                   # Environment variable reference
+      mcp.md                        # Connect an assistant to the TurboDocx MCP server
   turbodocx-html-to-docx/
     SKILL.md                        # Skill instructions
     references/
@@ -52,7 +53,7 @@ evals/
 - SKILL.md uses markdown with YAML frontmatter
 - Reference files are pure markdown with fenced code blocks
 - Keep reference files focused: install + configure + usage examples + error handling + gotchas
-- No MCP server needed — purely instruction-driven skills
+- No MCP server needed to run the skills — purely instruction-driven
 
 ## SDK Documentation
 

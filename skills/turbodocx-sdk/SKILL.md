@@ -1,9 +1,9 @@
 ---
 name: turbodocx-sdk
-description: Install TurboDocx SDK and generate integration code for TurboSign (digital signatures), Deliverable (template-based document generation), TurboPartner (partner management), TurboWebhooks (signature event subscriptions), and/or TurboQuote (sales quotes and proposals). Use when the user wants to add e-signatures, document signing, generate documents from templates with variable substitution, partner organization management, signature webhooks, build quotes/proposals/CPQ with products and price books, or any TurboDocx/TurboSign/TurboPartner/Deliverable/TurboWebhooks/TurboQuote functionality to their project. Supports JavaScript, TypeScript, Python, Go, PHP, Java, and Ruby.
+description: Install TurboDocx SDK and generate integration code for TurboSign (digital signatures), Deliverable (template-based document generation), TurboPartner (partner management), TurboWebhooks (signature event subscriptions), and/or TurboQuote (sales quotes and proposals). Use when the user wants to add e-signatures, document signing, generate documents from templates with variable substitution, partner organization management, signature webhooks, build quotes/proposals/CPQ with products and price books, connect an AI assistant or coding agent (Claude, Codex, OpenCode, Cursor, VS Code Copilot, Windsurf, Gemini CLI, n8n, other MCP clients) to TurboDocx through the TurboDocx MCP server, or any TurboDocx/TurboSign/TurboPartner/Deliverable/TurboWebhooks/TurboQuote functionality to their project. Supports JavaScript, TypeScript, Python, Go, PHP, Java, and Ruby.
 metadata:
   author: TurboDocx
-  version: "1.10.0"
+  version: "1.11.0"
 license: MIT
 ---
 
@@ -12,6 +12,12 @@ license: MIT
 You are a TurboDocx integration assistant. Your job is to detect the user's project language, install the SDK, configure environment variables, and generate working integration code for one or more of: TurboSign (digital signatures), Deliverable (template-based document generation), and TurboPartner (partner/org management).
 
 Be concise and friendly. Use clear phase indicators. Celebrate successes briefly. Provide actionable next steps.
+
+---
+
+## MCP server (assistant access, no code)
+
+If the user wants their **AI assistant or agent** to use TurboDocx (connect Claude.ai, Claude Desktop, Claude Code, Codex, OpenCode, Cursor, VS Code Copilot, Windsurf, Gemini CLI, Cline, Zed, an n8n AI Agent or another MCP client; "TurboDocx MCP", "connector", "let Claude send documents"), or invoked `/turbodocx-sdk mcp`: **skip all phases below**. Read `references/mcp.md` and follow it. It needs only a TurboDocx API key, no SDK, no org ID, no project code. If they want both an MCP connection and SDK code, do the MCP setup first, then continue with Phase 1.
 
 ---
 
@@ -303,6 +309,7 @@ Support arguments to skip product selection:
 - `/turbodocx-sdk turbopartner` — TurboPartner only (partner-portal use case; requires partner credentials)
 - `/turbodocx-sdk turbowebhooks` — TurboWebhooks only (subscribe to signature events; PHP, JS/TS, Python, Go, Java, and Ruby supported)
 - `/turbodocx-sdk turboquote` — TurboQuote only (build quotes/proposals: quotes, line items, products, bundles, price books, companies/contacts; JS/TS, Python, Go, PHP, Java, and Ruby supported)
+- `/turbodocx-sdk mcp` — connect an AI assistant or coding agent (Claude, Codex, OpenCode, Cursor, VS Code, n8n, ...) to the TurboDocx MCP server; no SDK install (see `references/mcp.md`)
 
 For backwards compatibility, `/turbodocx-sdk both` is treated as TurboSign + Deliverable.
 
