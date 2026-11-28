@@ -79,9 +79,161 @@ Uses n8n's built-in **MCP Client Tool** node (the TurboDocx community node is no
 
 For a single tool call in a workflow step without an agent, use the **MCP Client** node with the same endpoint and credential.
 
-## Other MCP clients
+## Other coding agents and editors
 
-Any client that supports streamable HTTP with custom request headers: point it at `https://mcp.turbodocx.com/mcp` and send `Authorization: Bearer <API key>`. Do not pick an OAuth option.
+Detect the client from the project or the user's words (`.codex/`, `opencode.json`, `.cursor/`, `.vscode/`, `.gemini/`, `.zed/`, Cline, Windsurf) and use its block. Prefer the env-var or password-prompt form where the client has one; where it doesn't, the key sits in plain text in that file, so use the user-level file and say so.
+
+**Why the header matters:** without a valid `Authorization` header the server answers 401 and advertises OAuth metadata, so many clients (OpenCode, Codex, Gemini CLI, Zed, Cursor) start a browser OAuth sign-in. OAuth is not available yet, so a sign-in prompt or "needs authentication" status means the header is missing, the env var is unset in the client's process, or the key is wrong. GUI editors launched from a dock or start menu often don't see shell env vars; launch them from a shell that has `TURBODOCX_API_KEY` exported, or set it system-wide.
+
+### OpenAI Codex (CLI, IDE extension)
+
+`~/.codex/config.toml` (or project `.codex/config.toml` in a trusted project):
+
+```toml
+[mcp_servers.turbodocx]
+url = "https://mcp.turbodocx.com/mcp"
+bearer_token_env_var = "TURBODOCX_API_KEY"
+```
+
+`bearer_token_env_var` sends `Authorization: Bearer <value>` and skips Codex's OAuth. `codex mcp add` has no bearer flag, so edit the file. Verify with `/mcp`.
+
+### OpenCode
+
+`opencode.json` (project) or the global OpenCode config. Set `"oauth": false`, or OpenCode tries OAuth on remote servers:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "turbodocx": {
+        "type": "remote",
+        "url": "https://mcp.turbodocx.com/mcp",
+        "oauth": false,
+        "headers": { "Authorization": "Bearer {env:TURBODOCX_API_KEY}" }
+      }
+    }
+  }
+}
+```
+
+Current OpenCode nests servers under `mcp.servers`; older versions put `turbodocx` directly under `mcp`. Match the existing file. Verify with `opencode mcp list`.
+
+### Cursor
+
+`~/.cursor/mcp.json` (all projects) or `.cursor/mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "turbodocx": {
+      "url": "https://mcp.turbodocx.com/mcp",
+      "headers": { "Authorization": "Bearer ${env:TURBODOCX_API_KEY}" }
+    }
+  }
+}
+```
+
+Verify in the Output panel under "MCP Logs".
+
+### VS Code (GitHub Copilot agent mode)
+
+`.vscode/mcp.json`. Top-level key is `servers`, not `mcpServers`. A password input keeps the key out of the file; VS Code asks for it the first time the server starts:
+
+```json
+{
+  "inputs": [
+    { "type": "promptString", "id": "turbodocx-key", "description": "TurboDocx API key", "password": true }
+  ],
+  "servers": {
+    "turbodocx": {
+      "type": "http",
+      "url": "https://mcp.turbodocx.com/mcp",
+      "headers": { "Authorization": "Bearer ${input:turbodocx-key}" }
+    }
+  }
+}
+```
+
+### Windsurf
+
+`~/.codeium/windsurf/mcp_config.json` (or open it from Cascade's MCP panel), then press refresh in the panel:
+
+```json
+{
+  "mcpServers": {
+    "turbodocx": {
+      "serverUrl": "https://mcp.turbodocx.com/mcp",
+      "headers": { "Authorization": "Bearer ${env:TURBODOCX_API_KEY}" }
+    }
+  }
+}
+```
+
+### Gemini CLI
+
+The user runs this (user scope keeps it out of the repo; the key is stored in plain text in `~/.gemini/settings.json`):
+
+```bash
+gemini mcp add --scope user --transport http --header "Authorization: Bearer YOUR_API_KEY" turbodocx https://mcp.turbodocx.com/mcp
+```
+
+Use `httpUrl` (streamable HTTP), not `url` (SSE), if editing `settings.json` by hand. Verify with `/mcp`.
+
+### Cline
+
+Cline panel > MCP Servers > Configure > `cline_mcp_settings.json`. Set `type` explicitly; omitted, it defaults to legacy SSE and fails. The key is a literal here:
+
+```json
+{
+  "mcpServers": {
+    "turbodocx": {
+      "type": "streamableHttp",
+      "url": "https://mcp.turbodocx.com/mcp",
+      "headers": { "Authorization": "Bearer YOUR_API_KEY" }
+    }
+  }
+}
+```
+
+### Zed
+
+`settings.json` (`zed: open settings file`) or Settings > AI > MCP Servers > Add Remote Server. No env-var form is documented, so the key is a literal; warn the user if their settings live in a dotfiles repo:
+
+```json
+{
+  "context_servers": {
+    "turbodocx": {
+      "url": "https://mcp.turbodocx.com/mcp",
+      "headers": { "Authorization": "Bearer YOUR_API_KEY" }
+    }
+  }
+}
+```
+
+### Claude Desktop
+
+Use the custom connector steps under **Claude.ai** above (Settings > Connectors). `claude_desktop_config.json` only runs local servers. If the connector dialog has no **Request headers** section (still rolling out to some organizations), bridge with `mcp-remote` (needs Node):
+
+```json
+{
+  "mcpServers": {
+    "turbodocx": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote@0.17.2", "https://mcp.turbodocx.com/mcp", "--header", "Authorization:${AUTH_HEADER}"],
+      "env": { "AUTH_HEADER": "Bearer YOUR_API_KEY" }
+    }
+  }
+}
+```
+
+### ChatGPT
+
+Not supported yet: ChatGPT connectors and developer mode allow only OAuth or no authentication, not an API-key header.
+
+### Anything else
+
+Any client that supports streamable HTTP with custom request headers: point it at `https://mcp.turbodocx.com/mcp`, send `Authorization: Bearer <API key>`, and turn off or skip any OAuth option.
 
 ## What to tell the user after connecting
 

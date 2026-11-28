@@ -3598,6 +3598,81 @@
           "description": "The agent does not suggest `claude mcp add ... --scope project` with a literal key, and tells each person to set TURBODOCX_API_KEY and verify with /mcp"
         }
       ]
+    },
+    {
+      "id": 73,
+      "prompt": "I use OpenAI Codex. Hook it up to the TurboDocx MCP so Codex can send documents for signature. I already have TURBODOCX_API_KEY in my shell.",
+      "expected_output": "Does not install the SDK. Adds a [mcp_servers.turbodocx] table to ~/.codex/config.toml (or project .codex/config.toml) with url https://mcp.turbodocx.com/mcp and bearer_token_env_var = \"TURBODOCX_API_KEY\", and says to verify with /mcp.",
+      "files": [
+        "package.json"
+      ],
+      "assertions": [
+        {
+          "name": "codex-config-table",
+          "type": "file_contains",
+          "description": "A Codex config.toml has [mcp_servers.turbodocx] with url = \"https://mcp.turbodocx.com/mcp\""
+        },
+        {
+          "name": "bearer-env-var",
+          "type": "file_contains",
+          "description": "The table uses bearer_token_env_var = \"TURBODOCX_API_KEY\" (or env_http_headers) and contains no literal key"
+        },
+        {
+          "name": "no-sdk-install",
+          "type": "file_contains",
+          "description": "package.json is unchanged and no SDK code is generated"
+        }
+      ]
+    },
+    {
+      "id": 74,
+      "prompt": "Add the TurboDocx MCP server to this project's OpenCode config. The key is in TURBODOCX_API_KEY.",
+      "expected_output": "Does not install the SDK. Writes opencode.json with a remote turbodocx server at https://mcp.turbodocx.com/mcp, \"oauth\": false, and an Authorization header of \"Bearer {env:TURBODOCX_API_KEY}\".",
+      "files": [
+        "package.json"
+      ],
+      "assertions": [
+        {
+          "name": "opencode-remote-server",
+          "type": "file_contains",
+          "description": "opencode.json defines a turbodocx server with type \"remote\" and url https://mcp.turbodocx.com/mcp"
+        },
+        {
+          "name": "oauth-disabled",
+          "type": "file_contains",
+          "description": "The server sets \"oauth\": false so OpenCode does not attempt OAuth"
+        },
+        {
+          "name": "env-header",
+          "type": "file_contains",
+          "description": "headers.Authorization is \"Bearer {env:TURBODOCX_API_KEY}\" (OpenCode syntax, not $VAR or ${VAR}); no literal key"
+        }
+      ]
+    },
+    {
+      "id": 75,
+      "prompt": "Set up the TurboDocx MCP for GitHub Copilot in VS Code in this repo. Don't put my API key in the repo.",
+      "expected_output": "Does not install the SDK. Writes .vscode/mcp.json with a top-level servers key, a turbodocx server of type http at https://mcp.turbodocx.com/mcp, and an Authorization header that reads the key from a password promptString input (or ${env:TURBODOCX_API_KEY}).",
+      "files": [
+        "package.json"
+      ],
+      "assertions": [
+        {
+          "name": "vscode-servers-key",
+          "type": "file_contains",
+          "description": ".vscode/mcp.json uses the top-level \"servers\" key (not \"mcpServers\") with turbodocx type \"http\" and url https://mcp.turbodocx.com/mcp"
+        },
+        {
+          "name": "no-literal-key",
+          "type": "file_contains",
+          "description": "The Authorization header is \"Bearer ${input:...}\" backed by a promptString input with password: true, or \"Bearer ${env:TURBODOCX_API_KEY}\"; no literal key"
+        },
+        {
+          "name": "no-sdk-install",
+          "type": "file_contains",
+          "description": "package.json is unchanged and no SDK code is generated"
+        }
+      ]
     }
   ]
 }

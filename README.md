@@ -129,12 +129,12 @@ Skip the product selection prompt:
 /turbodocx-sdk deliverable              # Deliverable only
 /turbodocx-sdk turbosign+deliverable    # Generate-then-sign workflow
 /turbodocx-sdk turbopartner             # TurboPartner (partner-portal use case; requires partner credentials)
-/turbodocx-sdk mcp                      # Connect Claude.ai, Claude Code or an n8n agent to the TurboDocx MCP server
+/turbodocx-sdk mcp                      # Connect Claude, Codex, OpenCode, Cursor, VS Code, n8n... to the TurboDocx MCP server
 ```
 
 ### TurboDocx MCP server
 
-Want your AI assistant to draft documents, send for signature and build quotes in TurboDocx directly, without writing integration code? Ask for it (or run `/turbodocx-sdk mcp`) and the skill walks you through connecting Claude.ai, Claude Code or an n8n AI Agent to `https://mcp.turbodocx.com/mcp` with your TurboDocx API key. Full guide: [Connect TurboDocx to Claude and n8n with MCP](https://docs.turbodocx.com/docs/Integrations/Claude-MCP).
+Want your AI assistant to draft documents, send for signature and build quotes in TurboDocx directly, without writing integration code? Ask for it (or run `/turbodocx-sdk mcp`) and the skill walks you through connecting Claude, Codex, OpenCode, Cursor, VS Code Copilot, Windsurf, Gemini CLI, Cline, Zed or an n8n AI Agent to `https://mcp.turbodocx.com/mcp` with your TurboDocx API key. Full guide: [Connect TurboDocx to Claude and n8n with MCP](https://docs.turbodocx.com/docs/Integrations/Claude-MCP).
 
 ---
 
