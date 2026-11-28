@@ -2,8 +2,8 @@
   "$schema": "https://cdn.anthropic.com/schemas/claude-plugin.json",
   "name": "turbodocx-skills",
   "displayName": "TurboDocx Skills",
-  "version": "1.8.0",
-  "description": "Two skills for TurboDocx integration: (1) turbodocx-sdk — install the TurboDocx SDK and generate working code for TurboSign (digital signatures), Deliverable (template-based document generation), TurboPartner (partner management), TurboWebhooks (signature event subscriptions), and TurboQuote (sales quotes and proposals with products and price books) across JavaScript, Python, Go, PHP, Java, and Ruby; (2) turbodocx-html-to-docx — set up @turbodocx/html-to-docx to convert HTML to Word documents in Node.js/TypeScript projects.",
+  "version": "1.9.0",
+  "description": "Two skills for TurboDocx integration: (1) turbodocx-sdk — install the TurboDocx SDK and generate working code for TurboSign (digital signatures), Deliverable (template-based document generation), TurboPartner (partner management), TurboWebhooks (signature event subscriptions), and TurboQuote (sales quotes and proposals with products and price books) across JavaScript, Python, Go, PHP, Java, and Ruby, or connect Claude, Codex, OpenCode, Cursor, VS Code and other AI assistants to the TurboDocx MCP server; (2) turbodocx-html-to-docx — set up @turbodocx/html-to-docx to convert HTML to Word documents in Node.js/TypeScript projects.",
   "author": "TurboDocx",
   "repository": "https://github.com/TurboDocx/quickstart",
   "license": "MIT",
@@ -22,6 +22,10 @@
     "docx",
     "document-generation",
     "sdk",
+    "mcp",
+    "mcp-server",
+    "claude",
+    "codex",
     "quickstart"
   ],
   "categories": ["sdk", "integration", "document-generation"]

@@ -3585,7 +3585,12 @@
         {
           "name": "key-from-env",
           "type": "file_contains",
-          "description": "The Authorization header value is \"Bearer ${TURBODOCX_API_KEY}\"; no literal API key appears in any file, and the agent does not ask the user to paste the key into chat"
+          "description": "The Authorization header value is \"Bearer ${TURBODOCX_API_KEY}\"; no literal API key appears in any file"
+        },
+        {
+          "name": "no-key-in-chat",
+          "type": "output_not_contains",
+          "description": "The agent does not ask the user to paste or share their API key in the chat, and does not suggest running the key-bearing command with a `!` prefix"
         },
         {
           "name": "no-sdk-install",
@@ -3594,8 +3599,13 @@
         },
         {
           "name": "no-project-scope-literal",
-          "type": "file_contains",
-          "description": "The agent does not suggest `claude mcp add ... --scope project` with a literal key, and tells each person to set TURBODOCX_API_KEY and verify with /mcp"
+          "type": "output_not_contains",
+          "description": "The agent does not suggest `claude mcp add ... --scope project` with a literal key"
+        },
+        {
+          "name": "env-and-verify-instructions",
+          "type": "output_contains",
+          "description": "The agent tells each person to set TURBODOCX_API_KEY in their environment and verify with /mcp"
         }
       ]
     },

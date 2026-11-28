@@ -16,7 +16,7 @@ Public guide: https://docs.turbodocx.com/docs/Integrations/Claude-MCP
 
 ## Never handle the key yourself
 
-Do not ask the user to paste their API key into the chat, and never write a literal key into a file that may be committed. Either have the user run the command themselves (in Claude Code they can type `! <command>` so it runs in the session), or use the `${TURBODOCX_API_KEY}` environment-variable form below.
+Do not ask the user to paste their API key into the chat, and never write a literal key into a file that may be committed. Either have the user run the command themselves **in a separate terminal** (not through a `!` prefix or any tool you run: those put the command, and the key, into the session transcript), or use the `${TURBODOCX_API_KEY}` environment-variable form below.
 
 ## Claude Code
 
@@ -52,7 +52,7 @@ Each person sets their own key before starting Claude Code:
 export TURBODOCX_API_KEY=YOUR_API_KEY
 ```
 
-If the variable is unset, the server rejects the connection and `/mcp` shows it as failed.
+If the variable is unset, Claude Code reports a missing environment variable for `.mcp.json` (or `/mcp` shows the server as failed) and never reaches TurboDocx: fix it by exporting the variable, not by changing the key.
 
 ## Claude.ai (web and desktop)
 
@@ -95,7 +95,7 @@ url = "https://mcp.turbodocx.com/mcp"
 bearer_token_env_var = "TURBODOCX_API_KEY"
 ```
 
-`bearer_token_env_var` sends `Authorization: Bearer <value>` and skips Codex's OAuth. `codex mcp add` has no bearer flag, so edit the file. Verify with `/mcp`.
+`bearer_token_env_var` sends `Authorization: Bearer <value>` and skips Codex's OAuth. `codex mcp add` has no bearer flag, so edit the file. Verify with `/mcp`. If `turbodocx` is missing or errors there, update Codex: older releases needed `experimental_use_rmcp_client = true` for HTTP servers.
 
 ### OpenCode
 
@@ -172,13 +172,20 @@ Verify in the Output panel under "MCP Logs".
 
 ### Gemini CLI
 
-The user runs this (user scope keeps it out of the repo; the key is stored in plain text in `~/.gemini/settings.json`):
+`~/.gemini/settings.json` (or project `.gemini/settings.json`). Gemini CLI resolves `$VAR` / `${VAR}` in any settings string, so the key stays in the environment:
 
-```bash
-gemini mcp add --scope user --transport http --header "Authorization: Bearer YOUR_API_KEY" turbodocx https://mcp.turbodocx.com/mcp
+```json
+{
+  "mcpServers": {
+    "turbodocx": {
+      "httpUrl": "https://mcp.turbodocx.com/mcp",
+      "headers": { "Authorization": "Bearer ${TURBODOCX_API_KEY}" }
+    }
+  }
+}
 ```
 
-Use `httpUrl` (streamable HTTP), not `url` (SSE), if editing `settings.json` by hand. Verify with `/mcp`.
+Use `httpUrl` (streamable HTTP), not `url` (SSE). Prefer editing the file over `gemini mcp add --header`, which stores a literal key and leaves it in shell history. Verify with `/mcp`.
 
 ### Cline
 
@@ -213,7 +220,7 @@ Cline panel > MCP Servers > Configure > `cline_mcp_settings.json`. Set `type` ex
 
 ### Claude Desktop
 
-Use the custom connector steps under **Claude.ai** above (Settings > Connectors). `claude_desktop_config.json` only runs local servers. If the connector dialog has no **Request headers** section (still rolling out to some organizations), bridge with `mcp-remote` (needs Node):
+Use the same custom connector steps as **Claude.ai** above; they work in the desktop app. `claude_desktop_config.json` only runs local servers. If the connector dialog has no **Request headers** section (still rolling out to some organizations), bridge with `mcp-remote` (needs Node):
 
 ```json
 {
