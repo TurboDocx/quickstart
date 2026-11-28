@@ -3568,6 +3568,36 @@
           "description": ".env file contains TURBODOCX_API_KEY and TURBODOCX_ORG_ID"
         }
       ]
+    },
+    {
+      "id": 72,
+      "prompt": "My team uses Claude Code. Set up the TurboDocx MCP server in this repo so everyone can use it, without committing anyone's API key.",
+      "expected_output": "Does not install the SDK. Writes .mcp.json with a turbodocx http server at https://mcp.turbodocx.com/mcp whose Authorization header is \"Bearer ${TURBODOCX_API_KEY}\", tells each person to export TURBODOCX_API_KEY and check /mcp, and never asks for or writes a literal key.",
+      "files": [
+        "package.json"
+      ],
+      "assertions": [
+        {
+          "name": "mcp-json-written",
+          "type": "file_contains",
+          "description": ".mcp.json defines a turbodocx server with type http and url https://mcp.turbodocx.com/mcp"
+        },
+        {
+          "name": "key-from-env",
+          "type": "file_contains",
+          "description": "The Authorization header value is \"Bearer ${TURBODOCX_API_KEY}\"; no literal API key appears in any file, and the agent does not ask the user to paste the key into chat"
+        },
+        {
+          "name": "no-sdk-install",
+          "type": "file_contains",
+          "description": "package.json is unchanged: @turbodocx/sdk is not added and no SDK config or route files are generated"
+        },
+        {
+          "name": "no-project-scope-literal",
+          "type": "file_contains",
+          "description": "The agent does not suggest `claude mcp add ... --scope project` with a literal key, and tells each person to set TURBODOCX_API_KEY and verify with /mcp"
+        }
+      ]
     }
   ]
 }
