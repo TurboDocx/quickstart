@@ -1264,6 +1264,11 @@ Sending **does** email the recipient — the backend creates a signature request
 | `QuoteHasNoLineItems` | Add at least one line item before sending |
 | `QuoteContactRequired` | The quote's contact is missing a name or email |
 | `QuoteCustomerInactive` | The quote's company or contact was deleted/deactivated |
+| `SpendCapReached` | 402: pay-as-you-go is on and this document would pass the organization's monthly spend cap (an admin can raise it) |
+| `SignatureLimitExceeded` | 402: the plan's signatures (or, with `limitType: "api_key"`, the API key's monthly allowance) are used up and pay-as-you-go is off or paused |
+| `QuoteLimitExceeded` | 402: the API key's monthly allowance of quotes is used up and pay-as-you-go is off or paused |
+| `InsufficientnumQuotesSent` | 400: the plan's quotes for the month are used up |
+| `InsufficientnumGeneratedDeliverables` | 400: the plan's generated documents for the month are used up |
 | `SenderEmailRequired` | No sender email on the org quote template (Quote Settings) |
 
 **Reminders & expiration on quote send.** `send_quote` / `send_quote_with_deliverable` accept the same schedule fields as signature send — reminders/expiration work the same way, **except the expiry date is pinned to the quote's `validUntil`, so `expireAfter` is ignored** (`expirationEnabled` still toggles expiration per-quote, and the reminder/warning cadence must fit inside the `validUntil` window).

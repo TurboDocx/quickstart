@@ -1408,6 +1408,11 @@ of preconditions, each of which fails with `ValidationException` (400) carrying 
 | `QuoteHasNoLineItems` | The quote has no line items |
 | `QuoteContactRequired` | The quote has no contact to send to |
 | `QuoteCustomerInactive` | The customer/company is inactive |
+| `SpendCapReached` | 402: pay-as-you-go is on and this document would pass the organization's monthly spend cap (an admin can raise it) |
+| `SignatureLimitExceeded` | 402: the plan's signatures (or, with `limitType: "api_key"`, the API key's monthly allowance) are used up and pay-as-you-go is off or paused |
+| `QuoteLimitExceeded` | 402: the API key's monthly allowance of quotes is used up and pay-as-you-go is off or paused |
+| `InsufficientnumQuotesSent` | 400: the plan's quotes for the month are used up |
+| `InsufficientnumGeneratedDeliverables` | 400: the plan's generated documents for the month are used up |
 | `SenderEmailRequired` | The org's quote template (Quote Settings) has no sender email |
 
 **Reminders & expiration on quote send.** `sendQuote` / `sendQuoteWithDeliverable` accept the same schedule fields as signature send — reminders/expiration work the same way, **except the expiry date is pinned to the quote's `validUntil`, so `expireAfter` is ignored** (`expirationEnabled` still toggles expiration per-quote, and the reminder/warning cadence must fit inside the `validUntil` window).

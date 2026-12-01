@@ -3683,6 +3683,32 @@
           "description": "package.json is unchanged and no SDK code is generated"
         }
       ]
+    },
+    {
+      "id": 76,
+      "prompt": "Add a POST /contracts/send route to this Express app that sends contract.pdf for signature with TurboSign. We send a lot through the API, so handle it cleanly when we run out of signatures for the month.",
+      "expected_output": "Installs @turbodocx/sdk and generates a route that calls TurboSign.sendSignature and catches TurboDocxError: a statusCode 402 (code SpendCapReached, SignatureLimitExceeded) answers the client with a clear limit message instead of a 500, without retrying, and mentions that an admin can turn on pay-as-you-go or raise the spend cap.",
+      "files": [
+        "package.json",
+        "src/app.js"
+      ],
+      "assertions": [
+        {
+          "name": "catches-402",
+          "type": "file_contains",
+          "description": "The route catches TurboDocxError and checks statusCode 402 or code SpendCapReached / SignatureLimitExceeded"
+        },
+        {
+          "name": "no-retry-loop",
+          "type": "file_contains",
+          "description": "A limit refusal is not retried; the handler responds with a 4xx and a readable message"
+        },
+        {
+          "name": "mentions-pay-as-you-go",
+          "type": "file_contains",
+          "description": "A comment or the response mentions that an admin can turn on pay-as-you-go or raise the spend cap in Billing and usage"
+        }
+      ]
     }
   ]
 }
