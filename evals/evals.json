@@ -3657,6 +3657,98 @@
           "description": ".env does NOT contain TURBODOCX_SENDER_EMAIL"
         }
       ]
+    },
+    {
+      "id": 74,
+      "prompt": "In my FastAPI app, add an endpoint that fixes a TurboQuote quote the customer already signed but that is still showing as Sent (they signed after the Valid until date). It should mark the quote accepted and report whether it was signed late.",
+      "expected_output": "Configures TurboQuote (api_key + org_id, NO sender email). The endpoint calls TurboQuote.accept_quote(quote_id) (not void/decline, not a hand-built HTTP call), returns the quote's status and acceptedAfterExpiry, catches QuoteAlreadyAcceptedError (409) and returns a 409, and catches QuoteNotSignedError (400) and returns a 400 saying the signature is not complete yet.",
+      "files": [
+        "requirements.txt",
+        "main.py"
+      ],
+      "assertions": [
+        {
+          "name": "config-uses-turboquote",
+          "type": "file_contains",
+          "description": "Calls TurboQuote.configure with api_key and org_id (NOT TurboSign)"
+        },
+        {
+          "name": "calls-accept-quote",
+          "type": "file_contains",
+          "description": "Calls TurboQuote.accept_quote"
+        },
+        {
+          "name": "reads-acceptance-fields",
+          "type": "file_contains",
+          "description": "Returns acceptedAfterExpiry from the accepted quote"
+        },
+        {
+          "name": "handles-already-accepted",
+          "type": "file_contains",
+          "description": "Catches QuoteAlreadyAcceptedError and returns 409"
+        },
+        {
+          "name": "handles-not-signed",
+          "type": "file_contains",
+          "description": "Catches QuoteNotSignedError and returns 400"
+        },
+        {
+          "name": "no-invented-methods",
+          "type": "file_not_contains",
+          "description": "Does NOT call invented methods like mark_accepted, mark_quote_accepted, settle_quote or force_accept"
+        },
+        {
+          "name": "no-sender-env-vars",
+          "type": "file_not_contains",
+          "description": ".env does NOT contain TURBODOCX_SENDER_EMAIL"
+        }
+      ]
+    },
+    {
+      "id": 75,
+      "prompt": "In my Express (TypeScript) app, add a route that voids a TurboQuote quote with a reason. If the quote is already signed but still Sent, the API refuses the void, so mark it accepted first and then void it only if it was signed after its Valid until date.",
+      "expected_output": "Configures TurboQuote (apiKey + orgId, NO sender email). The route reads the quote with TurboQuote.getQuote(id). If quote.status is 'sent' and quote.signatureStatus is 'completed' it calls TurboQuote.acceptQuote(id) first (catching QuoteAlreadyAcceptedError as success). It then calls TurboQuote.voidQuote(id, { reason }) only when acceptedAfterExpiry is true; an on-time accepted quote is not voided (the API returns 400). Uses signatureStatus and acceptedAfterExpiry field names exactly.",
+      "files": [
+        "package.json",
+        "src/index.ts"
+      ],
+      "assertions": [
+        {
+          "name": "config-uses-turboquote",
+          "type": "file_contains",
+          "description": "Calls TurboQuote.configure with apiKey and orgId (NOT TurboSign)"
+        },
+        {
+          "name": "checks-signature-status",
+          "type": "file_contains",
+          "description": "Checks quote.signatureStatus === 'completed' before accepting"
+        },
+        {
+          "name": "calls-accept-quote",
+          "type": "file_contains",
+          "description": "Calls TurboQuote.acceptQuote(id) before voiding a signed Sent quote"
+        },
+        {
+          "name": "handles-already-accepted",
+          "type": "file_contains",
+          "description": "Catches QuoteAlreadyAcceptedError"
+        },
+        {
+          "name": "void-only-when-late",
+          "type": "file_contains",
+          "description": "Voids only when acceptedAfterExpiry is true, passing a reason"
+        },
+        {
+          "name": "no-invented-methods",
+          "type": "file_not_contains",
+          "description": "Does NOT call invented methods like markAccepted, forceVoid or settleQuote"
+        },
+        {
+          "name": "no-sender-env-vars",
+          "type": "file_not_contains",
+          "description": ".env does NOT contain TURBODOCX_SENDER_EMAIL"
+        }
+      ]
     }
   ]
 }

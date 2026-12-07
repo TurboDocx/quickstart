@@ -1926,6 +1926,7 @@ otherwise the class default — `VALIDATION_ERROR`, `AUTHENTICATION_ERROR`, `AUT
 | `TurboQuote::sendQuoteWithDeliverable($id, $request)` | Send with a TurboDocx-generated document attached |
 | `TurboQuote::declineQuote($id, $request)` | Mark a quote as declined (reason required once sent; a draft's is not recorded) |
 | `TurboQuote::voidQuote($id, $request)` | Void a sent quote |
+| `TurboQuote::acceptQuote($id)` | Mark a signed quote that is still Sent as accepted; throws `QuoteAlreadyAcceptedException` (409) or `QuoteNotSignedException` (400) |
 | `TurboQuote::handleExpiredQuote($id, $request)` | Void or decline an expired sent quote and re-issue it as a duplicate. `action` is `'void'` \| `'decline'` only; `reason` (max 190) and `newValidUntil` (ISO date) are both required |
 | `TurboQuote::applyPriceBook($quoteId, $priceBookId)` | Apply a price book, repricing line items |
 | `TurboQuote::removePriceBook($quoteId)` | Remove the applied price book |
@@ -2001,6 +2002,22 @@ otherwise the class default — `VALIDATION_ERROR`, `AUTHENTICATION_ERROR`, `AUT
 | `TurboQuote::getQuoteNumberConfig()` | Get the org's quote-number config (admin only) |
 | `TurboQuote::updateQuoteNumberConfig($format)` | Update the quote-number format (admin only) |
 | `TurboQuote::getNextQuoteNumber()` | The number the next quote will get (read only; any role that can create quotes) |
+
+**Signed quotes (late signature).** A quote the customer signs always settles to Accepted, even after its Valid until date (when link expiration is off). Read `signatureStatus`, `signatureExpiresAt`, `signatureCompletedAt`, `acceptedAt`, `acceptedAfterExpiry` and `acceptedBy` off the quote. `statusInfo.canAccept` is true only for a Sent quote whose signature is completed; a signed Sent quote is never Expired. While it is signed but still Sent (for example signed before this behavior shipped), void, decline, renew and delete are refused with a 400, so call `acceptQuote()` first. A late-signed accepted quote can still be voided (a reason is required).
+
+```php
+use TurboDocx\Exceptions\QuoteAlreadyAcceptedException;
+use TurboDocx\Exceptions\QuoteNotSignedException;
+
+try {
+    $quote = TurboQuote::acceptQuote($quoteId);
+    echo $quote->status, ' ', var_export($quote->acceptedAfterExpiry, true);
+} catch (QuoteAlreadyAcceptedException $e) {
+    // nothing to do
+} catch (QuoteNotSignedException $e) {
+    // signature not complete yet, try later
+}
+```
 
 ## Gotchas
 

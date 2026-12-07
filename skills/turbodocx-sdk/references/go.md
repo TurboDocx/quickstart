@@ -1912,6 +1912,7 @@ Every typed error embeds `turbodocx.TurboDocxError`, so `Code` (string), `Messag
 | `qc.SendQuoteWithDeliverable(ctx, id, req)` | Send quote with a TurboDocx deliverable attachment |
 | `qc.DeclineQuote(ctx, id, req)` | Decline a sent quote or a draft (reason required once sent; a draft's is not recorded) |
 | `qc.VoidQuote(ctx, id, req)` | Void a sent quote (reason required) |
+| `qc.AcceptQuote(ctx, id)` | Mark a signed quote that is still Sent as accepted; returns `*QuoteAlreadyAcceptedError` (409) or `*QuoteNotSignedError` (400) |
 | `qc.HandleExpiredQuote(ctx, id, req)` | Void or decline an expired sent quote and re-issue it as a duplicate. `Action` is `"void"` \| `"decline"` only; `Reason` (max 190) and `NewValidUntil` (ISO date) are both required |
 | `qc.CreateAndSend(ctx, req)` | Convenience: create + add items + send in one call |
 | `qc.GetQuoteNumberConfig(ctx)` | Get the org's quote-number config (admin; `{ format, currentFloor }`) |
@@ -1976,6 +1977,24 @@ Every typed error embeds `turbodocx.TurboDocxError`, so `Code` (string), `Messag
 | `qc.BulkCreateTypes(ctx, rows)` | Bulk-import types/categories; returns `(*BulkImportResult, error)` (partial success) |
 | `qc.UpdateType(ctx, id, req)` | Update a quote type/category |
 | `qc.DeleteType(ctx, id)` | Delete a quote type/category |
+
+**Signed quotes (late signature).** A quote the customer signs always settles to Accepted, even after its Valid until date (when link expiration is off). Read `signatureStatus`, `signatureExpiresAt`, `signatureCompletedAt`, `acceptedAt`, `acceptedAfterExpiry` and `acceptedBy` off the quote. `statusInfo.canAccept` is true only for a Sent quote whose signature is completed; a signed Sent quote is never Expired. While it is signed but still Sent (for example signed before this behavior shipped), void, decline, renew and delete are refused with a 400, so call `AcceptQuote` first. A late-signed accepted quote can still be voided (a reason is required).
+
+```go
+quote, err := qc.AcceptQuote(ctx, quoteID)
+var already *turbodocx.QuoteAlreadyAcceptedError
+var notSigned *turbodocx.QuoteNotSignedError
+switch {
+case errors.As(err, &already):
+	// nothing to do
+case errors.As(err, &notSigned):
+	// signature not complete yet, try later
+case err != nil:
+	return err
+default:
+	fmt.Println(quote.Status, quote.AcceptedAfterExpiry != nil && *quote.AcceptedAfterExpiry)
+}
+```
 
 ## Gotchas
 

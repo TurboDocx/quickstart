@@ -1817,6 +1817,7 @@ All seven subtypes are **nested classes** on `com.turbodocx.TurboDocxException` 
 | `tq.sendQuoteWithDeliverable(id, req)` | Send quote and attach a TurboDocx deliverable |
 | `tq.declineQuote(id, req)` | Decline a quote (reason required once sent; a draft's is not recorded) |
 | `tq.voidQuote(id, req)` | Void a sent quote (reason required) |
+| `tq.acceptQuote(id)` | Mark a signed quote that is still Sent as accepted; throws `TurboDocxException.QuoteAlreadyAcceptedException` (409) or `TurboDocxException.QuoteNotSignedException` (400) |
 | `tq.handleExpiredQuote(id, req)` | Void or decline an expired sent quote and re-issue it as a duplicate. `action` is `"void"` \| `"decline"` only; `reason` (max 190) and `newValidUntil` (ISO date) are both required |
 | `tq.listLineItems(quoteId)` | List line items on a quote |
 | `tq.addLineItems(quoteId, item)` | Add 1–50 product line items (single or `List` overload). `productId` (may be null), `productName`, `unitPrice`, `billingFrequency` all required |
@@ -1881,6 +1882,19 @@ All seven subtypes are **nested classes** on `com.turbodocx.TurboDocxException` 
 | `tq.getQuoteNumberConfig()` | Admin: get the org's quote-number config (`format` + `currentFloor`) |
 | `tq.updateQuoteNumberConfig(format)` | Admin: replace the quote-number format; returns updated `{ format, currentFloor }` |
 | `tq.getNextQuoteNumber()` | The number the next quote will get (read only; any role that can create quotes) |
+
+**Signed quotes (late signature).** A quote the customer signs always settles to Accepted, even after its Valid until date (when link expiration is off). Read `signatureStatus`, `signatureExpiresAt`, `signatureCompletedAt`, `acceptedAt`, `acceptedAfterExpiry` and `acceptedBy` off the quote. `statusInfo.canAccept` is true only for a Sent quote whose signature is completed; a signed Sent quote is never Expired. While it is signed but still Sent (for example signed before this behavior shipped), void, decline, renew and delete are refused with a 400, so call `acceptQuote()` first. A late-signed accepted quote can still be voided (a reason is required).
+
+```java
+try {
+    Quote quote = tq.acceptQuote(quoteId);
+    System.out.println(quote.getStatus() + " " + quote.getAcceptedAfterExpiry());
+} catch (TurboDocxException.QuoteAlreadyAcceptedException e) {
+    // nothing to do
+} catch (TurboDocxException.QuoteNotSignedException e) {
+    // signature not complete yet, try later
+}
+```
 
 ## Gotchas
 
