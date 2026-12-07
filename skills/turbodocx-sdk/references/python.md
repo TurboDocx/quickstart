@@ -1645,6 +1645,7 @@ The exception attributes are `e.status_code` (int or `None`) and `e.code` (str) 
 | `TurboQuote.send_quote_with_deliverable(id, request)` | Send with attached deliverable; returns `{quote, message, documentId}` |
 | `TurboQuote.decline_quote(id, {reason})` | Decline a sent quote or a draft (a draft is declined with no reason — one passed is not recorded) |
 | `TurboQuote.void_quote(id, {reason})` | Void a sent quote |
+| `TurboQuote.accept_quote(id)` | Mark a signed quote that is still Sent as accepted; raises `QuoteAlreadyAcceptedError` (409) or `QuoteNotSignedError` (400) |
 | `TurboQuote.handle_expired_quote(id, request)` | Void or decline an expired sent quote and re-issue it as a duplicate. `action` is `"void"` \| `"decline"` only; `reason` (max 190) and `newValidUntil` (ISO date) are both required |
 | `TurboQuote.apply_price_book(quote_id, price_book_id)` | Apply price book to quote; returns `{quote, message, updatedCount, skippedCount}` |
 | `TurboQuote.remove_price_book(quote_id)` | Remove price book from quote |
@@ -1712,6 +1713,20 @@ The exception attributes are `e.status_code` (int or `None`) and `e.code` (str) 
 | `TurboQuote.bulk_create_types(rows)` | Bulk-import types/categories; returns a partial-success `BulkImportResult` dict |
 | `TurboQuote.update_type(id, request)` | Update a type |
 | `TurboQuote.delete_type(id)` | Delete a type |
+
+**Signed quotes (late signature).** A quote the customer signs always settles to Accepted, even after its Valid until date (when link expiration is off). Read `signatureStatus`, `signatureExpiresAt`, `signatureCompletedAt`, `acceptedAt`, `acceptedAfterExpiry` and `acceptedBy` off the quote. `statusInfo.canAccept` is true only for a Sent quote whose signature is completed; a signed Sent quote is never Expired. While it is signed but still Sent (for example signed before this behavior shipped), void, decline, renew and delete are refused with a 400, so call `accept_quote()` first. A late-signed accepted quote can still be voided (a reason is required).
+
+```python
+from turbodocx_sdk import TurboQuote, QuoteAlreadyAcceptedError, QuoteNotSignedError
+
+try:
+    quote = await TurboQuote.accept_quote(quote_id)
+    print(quote["status"], quote.get("acceptedAfterExpiry"))
+except QuoteAlreadyAcceptedError:
+    pass  # nothing to do
+except QuoteNotSignedError:
+    pass  # signature not complete yet, try later
+```
 
 ## Gotchas
 

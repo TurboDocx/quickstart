@@ -1800,6 +1800,7 @@ All TurboDocx errors extend `TurboDocxError` and carry `statusCode`, `code`, and
 | `TurboQuote.sendQuoteWithDeliverable(id, request)` | Send with attached TurboDocx deliverable; returns `{ quote, message, documentId }` |
 | `TurboQuote.declineQuote(id, { reason })` | Mark as declined (reason required once sent; a draft's is not recorded) |
 | `TurboQuote.voidQuote(id, { reason })` | Void a sent quote |
+| `TurboQuote.acceptQuote(id)` | Mark a signed quote that is still Sent as accepted; throws `QuoteAlreadyAcceptedError` (409) or `QuoteNotSignedError` (400) |
 | `TurboQuote.handleExpiredQuote(id, request)` | Void or decline an expired sent quote and re-issue it as a duplicate. `action` is `'void'` \| `'decline'` only; `reason` (max 190) and `newValidUntil` (ISO date) are both required |
 | `TurboQuote.applyPriceBook(quoteId, priceBookId)` | Apply price-book pricing to all matching line items |
 | `TurboQuote.removePriceBook(quoteId)` | Detach price book from quote |
@@ -1808,6 +1809,21 @@ All TurboDocx errors extend `TurboDocxError` and carry `statusCode`, `code`, and
 | `TurboQuote.updateQuoteNumberConfig(format)` | Admin-only: update the quote-number format; returns `{ format, currentFloor }` |
 | `TurboQuote.getNextQuoteNumber()` | The number the next quote will get (read only; any role that can create quotes) |
 | `TurboQuote.createAndSend(request)` | Convenience: create quote + add items + send in one call |
+
+**Signed quotes (late signature).** A quote the customer signs always settles to Accepted, even after its Valid until date (when link expiration is off). Read `signatureStatus`, `signatureExpiresAt`, `signatureCompletedAt`, `acceptedAt`, `acceptedAfterExpiry` and `acceptedBy` off the quote. `statusInfo.canAccept` is true only for a Sent quote whose signature is completed; a signed Sent quote is never Expired. While it is signed but still Sent (for example signed before this behavior shipped), void, decline, renew and delete are refused with a 400, so call `acceptQuote()` first. A late-signed accepted quote can still be voided (a reason is required).
+
+```typescript
+import { TurboQuote, QuoteAlreadyAcceptedError, QuoteNotSignedError } from '@turbodocx/sdk';
+
+try {
+  const quote = await TurboQuote.acceptQuote(quoteId);
+  console.log(quote.status, quote.acceptedAfterExpiry);
+} catch (err) {
+  if (err instanceof QuoteAlreadyAcceptedError) { /* nothing to do */ }
+  else if (err instanceof QuoteNotSignedError) { /* signature not complete yet, try later */ }
+  else throw err;
+}
+```
 
 ### TurboQuote — Line Items
 

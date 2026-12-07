@@ -1506,6 +1506,7 @@ The error classes are **not** nested under a sub-module (e.g. not `TurboDocxSdk:
 | `send_quote(id, request=nil)` | Email quote; returns `{ "quote", "message" }` |
 | `send_quote_with_deliverable(id, request)` | Send with attached deliverable; returns `{ quote, message, documentId }` |
 | `decline_quote(id, request)` / `void_quote(id, request)` | Decline a quote (a draft's decline reason is not recorded) / void a sent quote (reason always required) |
+| `accept_quote(id)` | Mark a signed quote that is still Sent as accepted; raises `QuoteAlreadyAcceptedError` (409) or `QuoteNotSignedError` (400) |
 | `handle_expired_quote(id, request)` | Void or decline an expired sent quote and re-issue it as a duplicate. `"action"` is `"void"` \| `"decline"` only; `"reason"` (max 190) and `"newValidUntil"` (ISO date) are both required |
 | `apply_price_book(quote_id, price_book_id)` / `remove_price_book(quote_id)` | Attach/detach a price book |
 | `download_quote_pdf(id)` | Download rendered quote PDF as raw bytes |
@@ -1513,6 +1514,19 @@ The error classes are **not** nested under a sub-module (e.g. not `TurboDocxSdk:
 | `update_quote_number_config(format)` | Admin: update the quote-number format; returns `{ format, currentFloor }` |
 | `get_next_quote_number()` | The number the next quote will get (read only; any role that can create quotes) |
 | `create_and_send(request)` | Convenience: create + add items + send in one call |
+
+**Signed quotes (late signature).** A quote the customer signs always settles to Accepted, even after its Valid until date (when link expiration is off). Read `signatureStatus`, `signatureExpiresAt`, `signatureCompletedAt`, `acceptedAt`, `acceptedAfterExpiry` and `acceptedBy` off the quote. `statusInfo.canAccept` is true only for a Sent quote whose signature is completed; a signed Sent quote is never Expired. While it is signed but still Sent (for example signed before this behavior shipped), void, decline, renew and delete are refused with a 400, so call `accept_quote` first. A late-signed accepted quote can still be voided (a reason is required).
+
+```ruby
+begin
+  quote = TurboDocxSdk::TurboQuote.accept_quote(quote_id)
+  puts quote["status"], quote["acceptedAfterExpiry"]
+rescue TurboDocxSdk::QuoteAlreadyAcceptedError
+  # nothing to do
+rescue TurboDocxSdk::QuoteNotSignedError
+  # signature not complete yet, try later
+end
+```
 
 ### TurboQuote — Line Items
 
