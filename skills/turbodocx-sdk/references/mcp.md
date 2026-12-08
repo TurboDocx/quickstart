@@ -12,7 +12,7 @@ Public guide: https://docs.turbodocx.com/docs/Integrations/Claude-MCP
 - **Transport:** streamable HTTP
 - **Auth:** an `Authorization` header with the value `Bearer YOUR_API_KEY`. Every client connects this way.
 - **API key:** a TurboDocx API key, created in **Settings** > **Developers** > **API keys** (https://docs.turbodocx.com/docs/SDKs/#how-to-get-your-credentials). Only administrators can create keys; a non-admin asks an admin in their org. No org ID header is needed.
-- **Plan limits:** tool calls count toward the org's monthly plan limits like any API key. With pay-as-you-go on (Settings > Billing and usage), signature sends and document generation past the limit keep going, billed per document up to the spend cap; quote sends stop at the limit. A refused call says why (for example "reached its monthly spend cap"): tell the user an admin can raise the cap or turn on pay-as-you-go, and don't retry.
+- **Plan limits:** tool calls count toward the org's API keys' own monthly allowance (separate from the app's), like any API key. With pay-as-you-go on (Settings > Billing and usage), signature sends, quote sends and document generation past it keep going, billed per document up to the spend cap. A refused call says why (for example "reached its monthly spend cap"): tell the user an admin can raise the cap or turn on pay-as-you-go, and don't retry.
 - **OAuth sign-in is not available.** Always configure "no sign-in" / no OAuth and send the key as a request header. Because of this, **ChatGPT connectors do not work yet** (they require OAuth); say so if asked.
 
 ## Never handle the key yourself
