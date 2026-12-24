@@ -1,4 +1,4 @@
-[![TurboDocx](https://raw.githubusercontent.com/TurboDocx/SDK/main/banner.png)](https://www.turbodocx.com)
+[![TurboDocx Skills](./banner.png)](https://www.turbodocx.com)
 
 <div align="center">
 
