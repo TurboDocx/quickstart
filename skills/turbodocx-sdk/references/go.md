@@ -1299,8 +1299,8 @@ _, err := wh.DeleteWebhook(ctx) // soft-delete; delivery history wiped
 result, err := wh.TestWebhook(ctx, turbodocx.TestWebhookRequest{
     EventType: "signature.document.completed",
     Payload: map[string]interface{}{
-        "documentId":   "00000000-0000-0000-0000-000000000000",
-        "documentName": "Smoke test",
+        "document_id":   "00000000-0000-0000-0000-000000000000",
+        "title":         "Smoke test",
     },
 })
 ```

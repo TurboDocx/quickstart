@@ -1220,8 +1220,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 Map<String, Object> payload = new LinkedHashMap<>();
-payload.put("documentId",   "00000000-0000-0000-0000-000000000000");
-payload.put("documentName", "Smoke test");
+payload.put("document_id",   "00000000-0000-0000-0000-000000000000");
+payload.put("title", "Smoke test");
 
 JsonObject result = webhooks.testWebhook("signature.document.completed", payload);
 ```

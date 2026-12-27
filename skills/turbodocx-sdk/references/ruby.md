@@ -910,7 +910,7 @@ These options need an SDK release that has `create_webhook`'s `legacy_format` op
 ```ruby
 tested = TurboDocxSdk::TurboWebhooks.test_webhook(
   event_type: "signature.document.completed",
-  payload:    { "documentId" => "doc-xyz", "status" => "completed" }
+  payload:    { "document_id" => "doc-xyz", "status" => "completed" }
 )
 puts tested["summary"]  # { "total" => ..., "successful" => ..., "failed" => ... }
 ```
