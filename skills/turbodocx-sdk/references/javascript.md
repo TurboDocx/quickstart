@@ -902,7 +902,7 @@ TurboWebhooks subscribes a single per-org HTTPS endpoint (locked to the name `si
 
 ### Webhook events
 
-TurboSign dispatches **7** events. All of them are live — subscribe to whichever your integration needs.
+The SDK has constants for the **7** main signature events below. Other products' events, such as `quote.accepted` or `document.generated`, are passed as plain strings: see [Payload versions and other events](#payload-versions-and-other-events).
 
 | Event (wire string) | Fires when |
 |---|---|
@@ -911,7 +911,7 @@ TurboSign dispatches **7** events. All of them are live — subscribe to whichev
 | `signature.document.recipient_signed` | An individual signer completes their signature — fires **once per signer** |
 | `signature.document.signed` | A signer signs but the document is **not yet complete** (document-level partial progress) |
 | `signature.document.completed` | All recipients have signed and the signed PDF is finalized |
-| `signature.document.finalization_failed` | The signed PDF fails to finalize (e.g. KMS signing error); the document is **not** completed |
+| `signature.document.finalization_failed` | The signed PDF fails to finalize (for example, a certificate error); the document is **not** completed |
 | `signature.document.voided` | The document is voided or cancelled |
 
 The SDK exports these as first-class constants — `import { WebhookEvents, WEBHOOK_EVENTS, type WebhookEvent } from '@turbodocx/sdk'`. `WebhookEvents` is a const object (`WebhookEvents.SENT`, `.VIEWED`, `.RECIPIENT_SIGNED`, `.SIGNED`, `.COMPLETED`, `.FINALIZATION_FAILED`, `.VOIDED`), `WEBHOOK_EVENTS` is an array of all 7, and `WebhookEvent` is the union type. Use them for autocomplete instead of stringly-typed names — `WebhookEvents.COMPLETED === 'signature.document.completed'`. The literal wire strings above are what actually travel in the top-level `event` field of the delivered payload (the envelope is `{ event, event_id, created_at, version, data }` — a receiver written against `eventType` reads `null` and silently dispatches nothing), and they are always accepted by `createWebhook`/`updateWebhook`. `getWebhook()` also returns an `availableEvents` array — the backend advertises the live catalog at runtime.
@@ -994,6 +994,37 @@ await TurboWebhooks.updateWebhook({ isActive: false });
 ```
 
 All three fields are optional — pass only what you want to change. But **optional does not mean "may be empty"**: if you include `urls` it still has to hold 1–10 URLs, and if you include `events` it still has to hold at least 1. Sending `urls: []` or `events: []` is a 400 `ValidationError` — omit the key instead.
+
+### Payload versions and other events
+
+One webhook can carry events from every TurboDocx product. `listWebhookEvents()` lists them; only events with `availability: "live"` can be subscribed to.
+
+`legacyFormat` picks the payload format. Left out on create, the webhook sends **v1**. Left out on update, it keeps its version.
+
+| | v1 (`legacyFormat` true) | v2 (`legacyFormat` false) |
+|---|---|---|
+| Envelope | `event_id`, `created_at`, `version: "1.0"` | `eventId`, `createdAt`, `version: "2.0"` |
+| `data` fields | `document_id`, `is_final_signer` | `documentId`, `isFinalSigner` |
+| Event names | `signature.document.recipient_signed` | `signature.document.recipientSigned` |
+
+```typescript
+// Every event, grouped by product: [{ key, label, events: [{ name, legacyName, label, availability, ... }] }]
+const products = await TurboWebhooks.listWebhookEvents();
+
+// v2 payloads for a new webhook
+await TurboWebhooks.createWebhook({
+  urls: ['https://your-server.example.com/webhooks/turbodocx'],
+  events: ['signature.document.completed', 'quote.accepted'],
+  legacyFormat: false,
+});
+
+// Move an existing webhook to v2 (true goes back to v1)
+await TurboWebhooks.updateWebhook({ legacyFormat: false });
+```
+
+**The receiver must read the version the webhook sends.** The receiver examples here read v1. When you set `legacyFormat` to false, generate a v2 receiver: camelCase fields and event names. The SDK constants are the v1 names, so on v2 compare `recipientSigned` and `finalizationFailed` as strings. Never switch an existing webhook to v2 before its receiver is updated: every event changes at once. Signature verification is the same for both.
+
+These options need an SDK release that has `createWebhook`'s `legacyFormat` option; update the package if it is missing.
 
 ### deleteWebhook
 
@@ -1713,6 +1744,7 @@ All TurboDocx errors extend `TurboDocxError` and carry `statusCode`, `code`, and
 | `TurboWebhooks.createWebhook({ urls, events })` | Subscribe the org to events. `urls`: 1–10 HTTPS URLs; `events`: at least 1. Requires an **administrator** API key |
 | `TurboWebhooks.getWebhook()` | Get the org's signature webhook + delivery stats |
 | `TurboWebhooks.updateWebhook(patch)` | Patch urls / events / isActive. Keys are optional, but an included `urls`/`events` still has to be non-empty (`[]` is a 400) |
+| `TurboWebhooks.listWebhookEvents()` | Every event of every product, grouped by product |
 | `TurboWebhooks.deleteWebhook()` | Soft-delete the webhook |
 | `TurboWebhooks.testWebhook({ eventType, payload })` | Fire a test delivery; surfaces per-URL errors |
 | `TurboWebhooks.notifyWebhook({ eventType, payload })` | Manual notify; same handler as `testWebhook` |
