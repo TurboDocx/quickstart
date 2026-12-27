@@ -1072,7 +1072,7 @@ public class SignatureController {
 
 ## TurboWebhooks
 
-TurboWebhooks subscribes a single per-org HTTPS endpoint (locked to the name `signature`) to TurboSign document events. The SDK is intentionally one-webhook-per-org to mirror the dashboard's Signature Webhooks page.
+TurboWebhooks subscribes a single per-org HTTPS endpoint (locked to the name `signature`) to TurboDocx events: signatures, quotes, documents and more. The SDK is intentionally one-webhook-per-org; more webhooks, under other names, can be added in **Settings > Webhooks**.
 
 ### Webhook events
 
@@ -1177,7 +1177,7 @@ webhooks.updateWebhook(null, null, Boolean.FALSE);
 
 ### Payload versions and other events
 
-One webhook can carry events from every TurboDocx product. `listWebhookEvents()` lists them; only events with `availability: "live"` can be subscribed to.
+One webhook can carry events from every TurboDocx product. `listWebhookEvents()` lists them; only events with `availability: "live"` can be subscribed to. When you subscribe, both spellings of a name are accepted. The `data` fields of each event are listed at https://docs.turbodocx.com/docs/API/webhook-events; read them there, don't guess.
 
 `legacyFormat` picks the payload format. Left out on create, the webhook sends **v1**. Left out on update, it keeps its version.
 
@@ -1201,7 +1201,7 @@ JsonObject created = webhooks.createWebhook(
 webhooks.updateWebhook(null, null, null, false);
 ```
 
-**The receiver must read the version the webhook sends.** The receiver examples here read v1. When you set `legacyFormat` to false, generate a v2 receiver: camelCase fields and event names. The SDK constants are the v1 names, so on v2 compare `recipientSigned` and `finalizationFailed` as strings. Never switch an existing webhook to v2 before its receiver is updated: every event changes at once. Signature verification is the same for both.
+**The receiver must read the version the webhook sends.** The receiver examples here read v1. For a new v2 webhook, generate a receiver that reads the v2 names. To move an existing webhook, first deploy a receiver that accepts **both** versions (for example, `eventId` or else `event_id`), then switch the webhook, then remove the v1 part: every event changes at once, and retries of older deliveries still arrive in v1. The top-level `event`, `version` and `data` keys have the same name in both. The SDK constants are the v1 names, so on v2 compare `recipientSigned` and `finalizationFailed` as strings. Signature verification is the same for both.
 
 These options need an SDK release that has `createWebhook`'s `legacyFormat` option; update the package if it is missing.
 
@@ -1862,7 +1862,7 @@ All seven subtypes are **nested classes** on `com.turbodocx.TurboDocxException` 
 - **TurboWebhooks needs an admin TDX- key** — the backend route gate is `requireOrgRole(administrator)`. Non-admin keys return `AuthorizationException` (403).
 - **`WebhookSignatureVerifier` is a static utility** (final class, private constructor) — Java has no free functions, so call it as `WebhookSignatureVerifier.verify(...)`. Semantically equivalent to the free-function form in JS / Py / Go / PHP.
 - **Read raw bytes for signature verification.** In Spring, bind to `@RequestBody byte[] rawBody` — never `Map`/DTO. Jackson would re-serialize and whitespace mismatch breaks HMAC. In Servlets, use `request.getInputStream().readAllBytes()`.
-- **One webhook per org, fixed name `signature`.** There is no `listWebhooks` method by design — the SDK stays in sync with the dashboard's Signature Webhooks page. Use the REST API directly for multi-webhook setups.
+- **One webhook per org, fixed name `signature`.** There is no `listWebhooks` method by design. Use the REST API directly for multi-webhook setups.
 - **Webhook secrets are shown ONCE** — capture `created.get("secret").getAsString()` immediately. `regenerateWebhookSecret()` returns a new one and invalidates the old immediately.
 - **HTTPS-only URLs** — `http://` returns `ValidationException` (400).
 - **`urls` is 1–10, `events` is 1+ — on create AND on update.** `null` means "leave unchanged" on `updateWebhook`, but an **empty list is not null**: a non-null `urls`/`events` still has to satisfy the minimum, so `Collections.emptyList()` is a 400. Pass `null` to skip a field.

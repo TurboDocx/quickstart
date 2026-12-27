@@ -937,7 +937,7 @@ def send_signature():
 
 ## TurboWebhooks
 
-TurboWebhooks subscribes a single per-org HTTPS endpoint (locked to the name `signature`) to TurboSign document events. The SDK is intentionally one-webhook-per-org to mirror the dashboard's Signature Webhooks page.
+TurboWebhooks subscribes a single per-org HTTPS endpoint (locked to the name `signature`) to TurboDocx events: signatures, quotes, documents and more. The SDK is intentionally one-webhook-per-org; more webhooks, under other names, can be added in **Settings > Webhooks**.
 
 ### Webhook events
 
@@ -1038,7 +1038,7 @@ All three fields are keyword-only and optional — pass only what you want to ch
 
 ### Payload versions and other events
 
-One webhook can carry events from every TurboDocx product. `list_webhook_events()` lists them; only events with `availability: "live"` can be subscribed to.
+One webhook can carry events from every TurboDocx product. `list_webhook_events()` lists them; only events with `availability: "live"` can be subscribed to. When you subscribe, both spellings of a name are accepted. The `data` fields of each event are listed at https://docs.turbodocx.com/docs/API/webhook-events; read them there, don't guess.
 
 `legacy_format` picks the payload format. Left out on create, the webhook sends **v1**. Left out on update, it keeps its version.
 
@@ -1063,7 +1063,7 @@ await TurboWebhooks.create_webhook(
 await TurboWebhooks.update_webhook(legacy_format=False)
 ```
 
-**The receiver must read the version the webhook sends.** The receiver examples here read v1. When you set `legacy_format` to false, generate a v2 receiver: camelCase fields and event names. The SDK constants are the v1 names, so on v2 compare `recipientSigned` and `finalizationFailed` as strings. Never switch an existing webhook to v2 before its receiver is updated: every event changes at once. Signature verification is the same for both.
+**The receiver must read the version the webhook sends.** The receiver examples here read v1. For a new v2 webhook, generate a receiver that reads the v2 names. To move an existing webhook, first deploy a receiver that accepts **both** versions (for example, `eventId` or else `event_id`), then switch the webhook, then remove the v1 part: every event changes at once, and retries of older deliveries still arrive in v1. The top-level `event`, `version` and `data` keys have the same name in both. The SDK constants are the v1 names, so on v2 compare `recipientSigned` and `finalizationFailed` as strings. Signature verification is the same for both.
 
 These options need an SDK release that has `create_webhook`'s `legacy_format` option; update the package if it is missing.
 
@@ -1687,7 +1687,7 @@ The exception attributes are `e.status_code` (int or `None`) and `e.code` (str) 
 - **Partner `permissions` has no partial update.** The `permissions` dict is optional on `update_partner_user_permissions`, but every key inside it is required, so if you send `permissions` you must send **all seven**: `canManageOrgs`, `canManageOrgUsers`, `canManagePartnerUsers`, `canManageOrgAPIKeys`, `canManagePartnerAPIKeys`, `canUpdateEntitlements`, `canViewAuditLogs`. Sending a subset is a 400. To flip one flag, read the current permissions and merge on top of them; to change only the role, omit `permissions` entirely.
 - **`update_organization_entitlements` takes `features=` and `tracking=` — the two key sets are not interchangeable.** `features` holds capability/limit columns (`maxUsers`, `maxStorage`, `maxAPIKeys`, `hasTDAI`, …); `tracking` holds usage counters, which use the `num*` names: `numUsers`, `numProjectspaces`, `numTemplates`, `storageUsed`, `numGeneratedDeliverables`, `numSignaturesUsed`, `numQuotesSent`, `currentAICredits`. A `maxUsers` key inside `tracking` is rejected. `currentAICredits` accepts `-1` (unlimited); every other counter floors at 0.
 - **TurboWebhooks requires an admin TDX- key.** The backend route gate is `requireOrgRole(administrator)` — a non-admin key returns 403 `AuthorizationError`.
-- **One webhook per org, fixed name `signature`.** The SDK is hardcoded to `/api/webhooks/signature` to stay in sync with the dashboard's Signature Webhooks page. There is no `list_webhooks` by design. For multi-webhook management call the REST API directly.
+- **One webhook per org, fixed name `signature`.** The SDK is hardcoded to `/api/webhooks/signature`. There is no `list_webhooks` by design. For multi-webhook management call the REST API directly.
 - **Webhook secrets are shown ONCE** — capture `created["secret"]` from `create_webhook` and `rotated["secret"]` from `regenerate_webhook_secret` immediately. They are never returned again by `get_webhook` or any other endpoint.
 - **Webhook URLs must be HTTPS.** Non-HTTPS URLs return 400 `ValidationError` from the backend.
 - **`urls` is 1–10, `events` is 1+ — on create AND on update.** Both are optional keyword args on `update_webhook`, but optional does not relax the minimum: passing `urls=[]` or `events=[]` is a 400. To leave routing alone, omit the argument rather than passing an empty list.

@@ -786,7 +786,7 @@ Available partner-key scopes cover `org:*`, `entitlements:update`, `org-users:*`
 
 ## TurboWebhooks
 
-TurboWebhooks manages a single per-org **signature webhook** (fixed name `signature`) subscribed to TurboSign document events. It is intentionally one-webhook-per-org to mirror the dashboard's Signature Webhooks page.
+TurboWebhooks manages a single per-org **signature webhook** (fixed name `signature`) subscribed to TurboDocx events: signatures, quotes, documents and more. It is intentionally one-webhook-per-org; more webhooks, under other names, can be added in **Settings > Webhooks**.
 
 ### Webhook events
 
@@ -876,7 +876,7 @@ All `update_webhook` keyword args are optional — pass only what you want to ch
 
 ### Payload versions and other events
 
-One webhook can carry events from every TurboDocx product. `list_webhook_events` lists them; only events with `availability: "live"` can be subscribed to.
+One webhook can carry events from every TurboDocx product. `list_webhook_events` lists them; only events with `availability: "live"` can be subscribed to. When you subscribe, both spellings of a name are accepted. The `data` fields of each event are listed at https://docs.turbodocx.com/docs/API/webhook-events; read them there, don't guess.
 
 `legacy_format` picks the payload format. Left out on create, the webhook sends **v1**. Left out on update, it keeps its version.
 
@@ -901,7 +901,7 @@ TurboDocxSdk::TurboWebhooks.create_webhook(
 TurboDocxSdk::TurboWebhooks.update_webhook(legacy_format: false)
 ```
 
-**The receiver must read the version the webhook sends.** The receiver examples here read v1. When you set `legacy_format` to false, generate a v2 receiver: camelCase fields and event names. The SDK constants are the v1 names, so on v2 compare `recipientSigned` and `finalizationFailed` as strings. Never switch an existing webhook to v2 before its receiver is updated: every event changes at once. Signature verification is the same for both.
+**The receiver must read the version the webhook sends.** The receiver examples here read v1. For a new v2 webhook, generate a receiver that reads the v2 names. To move an existing webhook, first deploy a receiver that accepts **both** versions (for example, `eventId` or else `event_id`), then switch the webhook, then remove the v1 part: every event changes at once, and retries of older deliveries still arrive in v1. The top-level `event`, `version` and `data` keys have the same name in both. The SDK constants are the v1 names, so on v2 compare `recipientSigned` and `finalizationFailed` as strings. Signature verification is the same for both.
 
 These options need an SDK release that has `create_webhook`'s `legacy_format` option; update the package if it is missing.
 

@@ -898,7 +898,7 @@ for (const entry of logs.data.results) {
 
 ## TurboWebhooks
 
-TurboWebhooks subscribes a single per-org HTTPS endpoint (locked to the name `signature`) to TurboSign document events. The SDK is intentionally one-webhook-per-org to mirror the dashboard's Signature Webhooks page.
+TurboWebhooks subscribes a single per-org HTTPS endpoint (locked to the name `signature`) to TurboDocx events: signatures, quotes, documents and more. The SDK is intentionally one-webhook-per-org; more webhooks, under other names, can be added in **Settings > Webhooks**.
 
 ### Webhook events
 
@@ -997,7 +997,7 @@ All three fields are optional — pass only what you want to change. But **optio
 
 ### Payload versions and other events
 
-One webhook can carry events from every TurboDocx product. `listWebhookEvents()` lists them; only events with `availability: "live"` can be subscribed to.
+One webhook can carry events from every TurboDocx product. `listWebhookEvents()` lists them; only events with `availability: "live"` can be subscribed to. When you subscribe, both spellings of a name are accepted. The `data` fields of each event are listed at https://docs.turbodocx.com/docs/API/webhook-events; read them there, don't guess.
 
 `legacyFormat` picks the payload format. Left out on create, the webhook sends **v1**. Left out on update, it keeps its version.
 
@@ -1022,7 +1022,7 @@ await TurboWebhooks.createWebhook({
 await TurboWebhooks.updateWebhook({ legacyFormat: false });
 ```
 
-**The receiver must read the version the webhook sends.** The receiver examples here read v1. When you set `legacyFormat` to false, generate a v2 receiver: camelCase fields and event names. The SDK constants are the v1 names, so on v2 compare `recipientSigned` and `finalizationFailed` as strings. Never switch an existing webhook to v2 before its receiver is updated: every event changes at once. Signature verification is the same for both.
+**The receiver must read the version the webhook sends.** The receiver examples here read v1. For a new v2 webhook, generate a receiver that reads the v2 names. To move an existing webhook, first deploy a receiver that accepts **both** versions (for example, `eventId` or else `event_id`), then switch the webhook, then remove the v1 part: every event changes at once, and retries of older deliveries still arrive in v1. The top-level `event`, `version` and `data` keys have the same name in both. The SDK constants are the v1 names, so on v2 compare `recipientSigned` and `finalizationFailed` as strings. Signature verification is the same for both.
 
 These options need an SDK release that has `createWebhook`'s `legacyFormat` option; update the package if it is missing.
 
@@ -1876,7 +1876,7 @@ All TurboDocx errors extend `TurboDocxError` and carry `statusCode`, `code`, and
 - **Updating tags via `updateDeliverableInfo` replaces the full set** — fetch existing tags first if you want to add one.
 - **TypeScript users** get full type definitions out of the box — no `@types/` package needed.
 - **TurboWebhooks requires an admin TDX- key.** The backend route gate is `requireOrgRole(administrator)` — a non-admin key returns 403 `AuthorizationError`.
-- **One webhook per org, fixed name `signature`.** The SDK is hardcoded to `/api/webhooks/signature` to stay in sync with the dashboard's Signature Webhooks page. There is no `listWebhooks` by design. For multi-webhook management call the REST API directly.
+- **One webhook per org, fixed name `signature`.** The SDK is hardcoded to `/api/webhooks/signature`. There is no `listWebhooks` by design. For multi-webhook management call the REST API directly.
 - **Webhook secrets are shown ONCE** — capture `created.secret` from `createWebhook` and `rotated.secret` from `regenerateWebhookSecret` immediately. They are never returned again by `getWebhook` or any other endpoint.
 - **Webhook URLs must be HTTPS.** Non-HTTPS URLs return 400 `ValidationError` from the backend.
 - **`urls` is 1–10, `events` is 1+ — on create AND on update.** Both keys are optional on `updateWebhook`, but optional does not relax the minimum: an included `urls: []` or `events: []` is a 400. To leave routing alone, omit the key rather than passing an empty array.
