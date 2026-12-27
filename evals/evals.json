@@ -3683,6 +3683,63 @@
           "description": "package.json is unchanged and no SDK code is generated"
         }
       ]
+    },
+    {
+      "id": 76,
+      "prompt": "Add a TurboDocx webhook to my Express app that tells me when a quote is accepted and when a document is fully signed. Use the v2 camelCase payloads.",
+      "expected_output": "Creates the webhook with events quote.accepted and signature.document.completed and legacyFormat: false, and a receiver that verifies the raw body and reads v2 fields (eventId, data.quoteId, data.documentId).",
+      "files": [
+        "package.json",
+        "src/index.ts"
+      ],
+      "assertions": [
+        {
+          "name": "sets-v2",
+          "type": "file_contains",
+          "description": "createWebhook is called with legacyFormat: false"
+        },
+        {
+          "name": "subscribes-both",
+          "type": "file_contains",
+          "description": "The events list contains 'quote.accepted' and signature.document.completed (string or WebhookEvents.COMPLETED)"
+        },
+        {
+          "name": "reads-camelcase",
+          "type": "file_contains",
+          "description": "The receiver reads camelCase fields (eventId, quoteId, documentId) and does NOT read event_id, quote_id or document_id"
+        },
+        {
+          "name": "verifies-raw-body",
+          "type": "file_contains",
+          "description": "verifyWebhookSignature is called with the raw body before JSON is parsed"
+        }
+      ]
+    },
+    {
+      "id": 77,
+      "prompt": "My FastAPI app already receives TurboDocx webhooks and reads payload['event_id'] and data['document_id']. Move the webhook to the v2 payload format.",
+      "expected_output": "Updates the receiver to v2 fields and event names first, then calls update_webhook(legacy_format=False), and tells the user to deploy the receiver before switching.",
+      "files": [
+        "requirements.txt",
+        "app/main.py"
+      ],
+      "assertions": [
+        {
+          "name": "updates-receiver",
+          "type": "file_contains",
+          "description": "The receiver reads eventId and documentId (accepting both versions is fine)"
+        },
+        {
+          "name": "switches-with-update",
+          "type": "file_contains",
+          "description": "Code calls TurboWebhooks.update_webhook(legacy_format=False); it does not delete and recreate the webhook"
+        },
+        {
+          "name": "order-explained",
+          "type": "file_contains",
+          "description": "The response or a comment says the receiver must be deployed before the webhook is switched"
+        }
+      ]
     }
   ]
 }

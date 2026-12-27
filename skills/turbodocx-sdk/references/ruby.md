@@ -786,11 +786,11 @@ Available partner-key scopes cover `org:*`, `entitlements:update`, `org-users:*`
 
 ## TurboWebhooks
 
-TurboWebhooks manages a single per-org **signature webhook** (fixed name `signature`) subscribed to TurboSign document events. It is intentionally one-webhook-per-org to mirror the dashboard's Signature Webhooks page.
+TurboWebhooks manages a single per-org **signature webhook** (fixed name `signature`) subscribed to TurboDocx events: signatures, quotes, documents and more. It is intentionally one-webhook-per-org; more webhooks, under other names, can be added in **Settings > Webhooks**.
 
 ### Webhook events
 
-TurboSign dispatches **7** events. All of them are live — subscribe to whichever your integration needs.
+The SDK has constants for the **7** main signature events below. Other products' events, such as `quote.accepted` or `document.generated`, are passed as plain strings: see [Payload versions and other events](#payload-versions-and-other-events).
 
 | Event (wire string) | Fires when |
 |---|---|
@@ -799,7 +799,7 @@ TurboSign dispatches **7** events. All of them are live — subscribe to whichev
 | `signature.document.recipient_signed` | An individual signer completes their signature — fires **once per signer** |
 | `signature.document.signed` | A signer signs but the document is **not yet complete** (document-level partial progress) |
 | `signature.document.completed` | All recipients have signed and the signed PDF is finalized |
-| `signature.document.finalization_failed` | The signed PDF fails to finalize (e.g. KMS signing error); the document is **not** completed |
+| `signature.document.finalization_failed` | The signed PDF fails to finalize (for example, a certificate error); the document is **not** completed |
 | `signature.document.voided` | The document is voided or cancelled |
 
 The SDK exposes these as first-class constants under `TurboDocxSdk::WebhookEvent` — `WebhookEvent::SENT`, `::VIEWED`, `::RECIPIENT_SIGNED`, `::SIGNED`, `::COMPLETED`, `::FINALIZATION_FAILED`, `::VOIDED` — and **`TurboDocxSdk::WebhookEvent::ALL`** for the full list of 7. Use them instead of hand-typing names — `TurboDocxSdk::WebhookEvent::COMPLETED == "signature.document.completed"`. The literal wire strings above are what actually travel in the top-level `event` field of the delivered payload (the envelope is `{ event, event_id, created_at, version, data }` — a receiver written against `eventType` reads `null` and silently dispatches nothing), and they are always accepted by `create_webhook`/`update_webhook`. `get_webhook` also returns an `availableEvents` array — the backend advertises the live catalog at runtime.
@@ -874,12 +874,43 @@ TurboDocxSdk::TurboWebhooks.delete_webhook  # soft-delete + delivery history wip
 
 All `update_webhook` keyword args are optional — pass only what you want to change. But **optional does not mean "may be empty"**: if you pass `urls:` it still has to hold 1–10 URLs, and if you pass `events:` it still has to hold at least 1. Passing `urls: []` or `events: []` raises `ValidationError` (400) — omit the keyword instead.
 
+### Payload versions and other events
+
+One webhook can carry events from every TurboDocx product. `list_webhook_events` lists them; only events with `availability: "live"` can be subscribed to. When you subscribe, both spellings of a name are accepted. The `data` fields of each event are listed at https://docs.turbodocx.com/docs/API/webhook-events; read them there, don't guess.
+
+`legacy_format` picks the payload format. Left out on create, the webhook sends **v1**. Left out on update, it keeps its version.
+
+| | v1 (`legacy_format` true) | v2 (`legacy_format` false) |
+|---|---|---|
+| Envelope | `event_id`, `created_at`, `version: "1.0"` | `eventId`, `createdAt`, `version: "2.0"` |
+| `data` fields | `document_id`, `is_final_signer` | `documentId`, `isFinalSigner` |
+| Event names | `signature.document.recipient_signed` | `signature.document.recipientSigned` |
+
+```ruby
+# Every event, grouped by product: [{ "key", "label", "events" => [{ "name", "legacyName", "label", "availability", ... }] }]
+products = TurboDocxSdk::TurboWebhooks.list_webhook_events
+
+# v2 payloads for a new webhook
+TurboDocxSdk::TurboWebhooks.create_webhook(
+  urls: ["https://your-server.example.com/webhooks/turbodocx"],
+  events: ["signature.document.completed", "quote.accepted"],
+  legacy_format: false
+)
+
+# Move an existing webhook to v2 (true goes back to v1)
+TurboDocxSdk::TurboWebhooks.update_webhook(legacy_format: false)
+```
+
+**The receiver must read the version the webhook sends.** The receiver examples here read v1. For a new v2 webhook, generate a receiver that reads the v2 names. To move an existing webhook, first deploy a receiver that accepts **both** versions (for example, `eventId` or else `event_id`), then switch the webhook, then remove the v1 part: every event changes at once, and retries of older deliveries still arrive in v1. The top-level `event`, `version` and `data` keys have the same name in both. The SDK constants are the v1 names, so on v2 compare `recipientSigned` and `finalizationFailed` as strings. Signature verification is the same for both.
+
+These options need an SDK release that has `create_webhook`'s `legacy_format` option; update the package if it is missing.
+
 ### test_webhook / notify_webhook
 
 ```ruby
 tested = TurboDocxSdk::TurboWebhooks.test_webhook(
   event_type: "signature.document.completed",
-  payload:    { "documentId" => "doc-xyz", "status" => "completed" }
+  payload:    { "document_id" => "doc-xyz", "status" => "completed" }
 )
 puts tested["summary"]  # { "total" => ..., "successful" => ..., "failed" => ... }
 ```
@@ -1422,6 +1453,7 @@ The error classes are **not** nested under a sub-module (e.g. not `TurboDocxSdk:
 | `TurboDocxSdk::TurboWebhooks.create_webhook(urls:, events:)` | Subscribe the org to events. `urls:` 1–10 HTTPS URLs; `events:` at least 1. Requires an **administrator** API key |
 | `TurboDocxSdk::TurboWebhooks.get_webhook` | Get the org's signature webhook + delivery stats |
 | `TurboDocxSdk::TurboWebhooks.update_webhook(urls:, events:, is_active:)` | Patch any subset of fields. Keywords are optional, but a supplied `urls:`/`events:` still has to be non-empty (`[]` is a 400) |
+| `TurboDocxSdk::TurboWebhooks.list_webhook_events` | Every event of every product, grouped by product |
 | `TurboDocxSdk::TurboWebhooks.delete_webhook` | Soft-delete the webhook |
 | `TurboDocxSdk::TurboWebhooks.test_webhook(event_type:, payload:)` | Fire a test delivery; surfaces per-URL errors |
 | `TurboDocxSdk::TurboWebhooks.notify_webhook(event_type:, payload:)` | Manual notify; same handler as test_webhook |

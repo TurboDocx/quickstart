@@ -1059,7 +1059,7 @@ foreach ($logs->results as $entry) {
 
 ## TurboWebhooks Configuration
 
-TurboWebhooks subscribes a single per-org HTTPS endpoint (locked to the name `signature`) to TurboSign document events. The SDK is intentionally one-webhook-per-org to mirror the dashboard's Signature Webhooks page.
+TurboWebhooks subscribes a single per-org HTTPS endpoint (locked to the name `signature`) to TurboDocx events: signatures, quotes, documents and more. The SDK is intentionally one-webhook-per-org; more webhooks, under other names, can be added in **Settings > Webhooks**.
 
 ```php
 use TurboDocx\TurboWebhooks;
@@ -1076,7 +1076,7 @@ The webhook routes require the organization administrator role. A non-admin TDX-
 
 ## TurboWebhooks Events
 
-TurboSign dispatches **7** events. All of them are live — subscribe to whichever your integration needs.
+The SDK has constants for the **7** main signature events below. Other products' events, such as `quote.accepted` or `document.generated`, are passed as plain strings: see [Payload versions and other events](#payload-versions-and-other-events).
 
 | Event (wire string) | Fires when |
 |---|---|
@@ -1085,7 +1085,7 @@ TurboSign dispatches **7** events. All of them are live — subscribe to whichev
 | `signature.document.recipient_signed` | An individual signer completes their signature — fires **once per signer** |
 | `signature.document.signed` | A signer signs but the document is **not yet complete** (document-level partial progress) |
 | `signature.document.completed` | All recipients have signed and the signed PDF is finalized |
-| `signature.document.finalization_failed` | The signed PDF fails to finalize (e.g. KMS signing error); the document is **not** completed |
+| `signature.document.finalization_failed` | The signed PDF fails to finalize (for example, a certificate error); the document is **not** completed |
 | `signature.document.voided` | The document is voided or cancelled |
 
 The SDK exposes these as a native PHP 8.1 backed enum, `TurboDocx\Types\Enums\WebhookEvent`. Read the wire string off a case with `->value` (`WebhookEvent::COMPLETED->value === 'signature.document.completed'`); `WebhookEvent::all()` returns all 7 **wire strings** ready to pass straight as `events:`, and `WebhookEvent::values()` is an alias of it. Use the native `WebhookEvent::cases()` if you want the enum cases themselves. The literal wire strings above are what actually travel in the top-level `event` field of the delivered payload (the envelope is `{ event, event_id, created_at, version, data }` — a receiver written against `eventType` reads `null` and silently dispatches nothing), and they are always accepted by `createWebhook()`/`updateWebhook()`. `getWebhook()` also returns an `availableEvents` array — the backend advertises the live catalog at runtime.
@@ -1161,6 +1161,37 @@ The arguments are optional, but **optional does not mean "may be empty"**: if yo
 
 All three parameters are optional — pass only what you want to change.
 
+### Payload versions and other events
+
+One webhook can carry events from every TurboDocx product. `listWebhookEvents()` lists them; only events with `availability: "live"` can be subscribed to. When you subscribe, both spellings of a name are accepted. The `data` fields of each event are listed at https://docs.turbodocx.com/docs/API/webhook-events; read them there, don't guess.
+
+`legacyFormat` picks the payload format. Left out on create, the webhook sends **v1**. Left out on update, it keeps its version.
+
+| | v1 (`legacyFormat` true) | v2 (`legacyFormat` false) |
+|---|---|---|
+| Envelope | `event_id`, `created_at`, `version: "1.0"` | `eventId`, `createdAt`, `version: "2.0"` |
+| `data` fields | `document_id`, `is_final_signer` | `documentId`, `isFinalSigner` |
+| Event names | `signature.document.recipient_signed` | `signature.document.recipientSigned` |
+
+```php
+// Every event, grouped by product: [['key', 'label', 'events' => [['name', 'legacyName', 'label', 'availability', ...]]]]
+$products = TurboWebhooks::listWebhookEvents();
+
+// v2 payloads for a new webhook
+TurboWebhooks::createWebhook(
+    urls: ['https://your-server.example.com/webhooks/turbodocx'],
+    events: ['signature.document.completed', 'quote.accepted'],
+    legacyFormat: false,
+);
+
+// Move an existing webhook to v2 (true goes back to v1)
+TurboWebhooks::updateWebhook(legacyFormat: false);
+```
+
+**The receiver must read the version the webhook sends.** The receiver examples here read v1. For a new v2 webhook, generate a receiver that reads the v2 names. To move an existing webhook, first deploy a receiver that accepts **both** versions (for example, `eventId` or else `event_id`), then switch the webhook, then remove the v1 part: every event changes at once, and retries of older deliveries still arrive in v1. The top-level `event`, `version` and `data` keys have the same name in both. The SDK constants are the v1 names, so on v2 compare `recipientSigned` and `finalizationFailed` as strings. Signature verification is the same for both.
+
+These options need an SDK release that has `createWebhook`'s `legacyFormat` option; update the package if it is missing.
+
 ### deleteWebhook
 
 ```php
@@ -1172,7 +1203,7 @@ TurboWebhooks::deleteWebhook();  // soft-delete + delivery history wiped
 ```php
 $result = TurboWebhooks::testWebhook(
     eventType: 'signature.document.completed',
-    payload: ['documentId' => '...', 'documentName' => '...'],
+    payload: ['document_id' => '...', 'title' => '...'],
 );
 // $result['summary']: { total, successful, failed, errors: string[] }
 // $result['deliveries']: WebhookDelivery[]
@@ -1840,6 +1871,7 @@ otherwise the class default — `VALIDATION_ERROR`, `AUTHENTICATION_ERROR`, `AUT
 | `TurboWebhooks::createWebhook($urls, $events)` | Subscribe the org to events. `urls`: 1–10 HTTPS URLs; `events`: at least 1. Requires an **administrator** API key |
 | `TurboWebhooks::getWebhook()` | Get the org's signature webhook + delivery stats |
 | `TurboWebhooks::updateWebhook(...)` | Patch URLs / events / isActive. Args are optional, but a supplied `urls`/`events` still has to be non-empty (`[]` is a 400) |
+| `TurboWebhooks::listWebhookEvents()` | Every event of every product, grouped by product |
 | `TurboWebhooks::deleteWebhook()` | Soft-delete the webhook |
 | `TurboWebhooks::testWebhook($eventType, $payload)` | Fire a test delivery to all URLs |
 | `TurboWebhooks::notifyWebhook($eventType, $payload)` | Manual notify; same handler as testWebhook |

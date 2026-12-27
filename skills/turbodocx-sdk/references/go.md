@@ -1123,11 +1123,11 @@ func (h *SignatureHandler) GetStatus(w http.ResponseWriter, r *http.Request) {
 
 ## TurboWebhooks
 
-TurboWebhooks subscribes a single per-org HTTPS endpoint (locked to the name `signature`) to TurboSign document events. The SDK is intentionally one-webhook-per-org to mirror the dashboard's Signature Webhooks page.
+TurboWebhooks subscribes a single per-org HTTPS endpoint (locked to the name `signature`) to TurboDocx events: signatures, quotes, documents and more. The SDK is intentionally one-webhook-per-org; more webhooks, under other names, can be added in **Settings > Webhooks**.
 
 ### Webhook events
 
-TurboSign dispatches **7** events. All of them are live — subscribe to whichever your integration needs.
+The SDK has constants for the **7** main signature events below. Other products' events, such as `quote.accepted` or `document.generated`, are passed as plain strings: see [Payload versions and other events](#payload-versions-and-other-events).
 
 | Event (wire string) | Fires when |
 |---|---|
@@ -1136,7 +1136,7 @@ TurboSign dispatches **7** events. All of them are live — subscribe to whichev
 | `signature.document.recipient_signed` | An individual signer completes their signature — fires **once per signer** |
 | `signature.document.signed` | A signer signs but the document is **not yet complete** (document-level partial progress) |
 | `signature.document.completed` | All recipients have signed and the signed PDF is finalized |
-| `signature.document.finalization_failed` | The signed PDF fails to finalize (e.g. KMS signing error); the document is **not** completed |
+| `signature.document.finalization_failed` | The signed PDF fails to finalize (for example, a certificate error); the document is **not** completed |
 | `signature.document.voided` | The document is voided or cancelled |
 
 The SDK exposes these as first-class constants — `turbodocx.WebhookEventSent`, `…Viewed`, `…RecipientSigned`, `…Signed`, `…Completed`, `…FinalizationFailed`, `…Voided` — plus `turbodocx.AllWebhookEvents`, a slice of all 7.
@@ -1254,6 +1254,37 @@ wh.UpdateWebhook(ctx, turbodocx.UpdateWebhookRequest{IsActive: turbodocx.BoolPtr
 
 The fields are optional, but **optional does not mean "may be empty"**: if `URLs` is present it still has to hold 1–10 URLs, and if `Events` is present it still has to hold at least 1. Sending an empty slice is a 400 — leave the field nil so it is omitted entirely.
 
+### Payload versions and other events
+
+One webhook can carry events from every TurboDocx product. `ListWebhookEvents(ctx)` lists them; only events with `availability: "live"` can be subscribed to. When you subscribe, both spellings of a name are accepted. The `data` fields of each event are listed at https://docs.turbodocx.com/docs/API/webhook-events; read them there, don't guess.
+
+`LegacyFormat` picks the payload format. Left out on create, the webhook sends **v1**. Left out on update, it keeps its version.
+
+| | v1 (`LegacyFormat` true) | v2 (`LegacyFormat` false) |
+|---|---|---|
+| Envelope | `event_id`, `created_at`, `version: "1.0"` | `eventId`, `createdAt`, `version: "2.0"` |
+| `data` fields | `document_id`, `is_final_signer` | `documentId`, `isFinalSigner` |
+| Event names | `signature.document.recipient_signed` | `signature.document.recipientSigned` |
+
+```go
+// Every event, grouped by product; each product has "key", "label" and "events"
+products, err := wh.ListWebhookEvents(ctx)
+
+// v2 payloads for a new webhook
+created, err := wh.CreateWebhook(ctx, turbodocx.CreateWebhookRequest{
+    URLs:         []string{"https://your-server.example.com/webhooks/turbodocx"},
+    Events:       []string{"signature.document.completed", "quote.accepted"},
+    LegacyFormat: turbodocx.BoolPtr(false),
+})
+
+// Move an existing webhook to v2 (true goes back to v1)
+updated, err := wh.UpdateWebhook(ctx, turbodocx.UpdateWebhookRequest{LegacyFormat: turbodocx.BoolPtr(false)})
+```
+
+**The receiver must read the version the webhook sends.** The receiver examples here read v1. For a new v2 webhook, generate a receiver that reads the v2 names. To move an existing webhook, first deploy a receiver that accepts **both** versions (for example, `eventId` or else `event_id`), then switch the webhook, then remove the v1 part: every event changes at once, and retries of older deliveries still arrive in v1. The top-level `event`, `version` and `data` keys have the same name in both. The SDK constants are the v1 names, so on v2 compare `recipientSigned` and `finalizationFailed` as strings. Signature verification is the same for both.
+
+These options need an SDK release that has `CreateWebhook`'s `LegacyFormat` option; update the package if it is missing.
+
 ### DeleteWebhook
 
 ```go
@@ -1268,8 +1299,8 @@ _, err := wh.DeleteWebhook(ctx) // soft-delete; delivery history wiped
 result, err := wh.TestWebhook(ctx, turbodocx.TestWebhookRequest{
     EventType: "signature.document.completed",
     Payload: map[string]interface{}{
-        "documentId":   "00000000-0000-0000-0000-000000000000",
-        "documentName": "Smoke test",
+        "document_id":   "00000000-0000-0000-0000-000000000000",
+        "title":         "Smoke test",
     },
 })
 ```
@@ -1823,6 +1854,7 @@ Every typed error embeds `turbodocx.TurboDocxError`, so `Code` (string), `Messag
 | `wh.CreateWebhook(ctx, req)` | Subscribe the org to events. `URLs`: 1–10 HTTPS URLs; `Events`: at least 1. Requires an **administrator** API key |
 | `wh.GetWebhook(ctx)` | Get the org's signature webhook + delivery stats |
 | `wh.UpdateWebhook(ctx, req)` | Patch URLs / events / isActive. Fields are optional, but a non-nil `URLs`/`Events` still has to be non-empty (an empty slice is a 400) |
+| `wh.ListWebhookEvents(ctx)` | Every event of every product, grouped by product |
 | `wh.DeleteWebhook(ctx)` | Soft-delete the webhook |
 | `wh.TestWebhook(ctx, req)` | Fire a test delivery; surfaces per-URL errors |
 | `wh.NotifyWebhook(ctx, req)` | Manual notify; same backend handler as TestWebhook |
@@ -1917,7 +1949,7 @@ Every typed error embeds `turbodocx.TurboDocxError`, so `Code` (string), `Messag
 - **Partner `Permissions` has no partial update.** The pointer is optional on `UpdatePartnerUserRequest`, but every key inside the object is required by the backend, so a non-nil `Permissions` must carry **all seven** flags: `CanManageOrgs`, `CanManageOrgUsers`, `CanManagePartnerUsers`, `CanManageOrgAPIKeys`, `CanManagePartnerAPIKeys`, `CanUpdateEntitlements`, `CanViewAuditLogs`. Every field is a plain `bool` with no `omitempty`, so a partially-filled struct literal still marshals all 7 keys and sends `false` for the ones you skipped — **silently revoking those permissions**. Read the user's current `Permissions` and flip only what changes; to update just the role, leave `Permissions` nil.
 - **`UpdateOrganizationEntitlements` takes `Features` and `Tracking` — the two key sets are not interchangeable.** `Features` holds capability/limit columns (`maxUsers`, `maxStorage`, `maxAPIKeys`, `hasTDAI`, …); `Tracking` holds usage counters, which use the `num*` names: `numUsers`, `numProjectspaces`, `numTemplates`, `storageUsed`, `numGeneratedDeliverables`, `numSignaturesUsed`, `numQuotesSent`, `currentAICredits`. A `maxUsers` key inside `Tracking` is rejected. `currentAICredits` accepts `-1` (unlimited); every other counter floors at 0.
 - **TurboWebhooks requires an admin TDX- key.** The backend route gate is `requireOrgRole(administrator)` — a non-admin key returns `*turbodocx.AuthorizationError` (HTTP 403). Discriminate with `errors.As`.
-- **One webhook per org, fixed name `signature`.** The SDK is hardcoded to `/api/webhooks/signature` to stay in sync with the dashboard's Signature Webhooks page. There is no `ListWebhooks` by design. For multi-webhook management call the REST API directly.
+- **One webhook per org, fixed name `signature`.** The SDK is hardcoded to `/api/webhooks/signature`. There is no `ListWebhooks` by design. For multi-webhook management call the REST API directly.
 - **Webhook secrets are shown ONCE** — capture `created.Secret` from `CreateWebhook` and `rotated["secret"]` from `RegenerateWebhookSecret` immediately. They are never returned again by `GetWebhook` or any other endpoint.
 - **Webhook URLs must be HTTPS.** Non-HTTPS URLs return `*turbodocx.ValidationError` (HTTP 400) from the backend.
 - **`URLs` is 1–10, `Events` is 1+ — on create AND on update.** Both are optional on `UpdateWebhookRequest`, but optional does not relax the minimum: sending an empty slice is a 400. To leave routing alone, leave the field nil so it is omitted entirely. Webhook management requires an **administrator** API key.
