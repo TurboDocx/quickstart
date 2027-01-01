@@ -5,11 +5,11 @@ version 1.25.0 of the JavaScript library. Repository: https://github.com/TurboDo
 
 ## Install
 
-It needs Blood 0.0.30 exactly: `toolchain: "0.0.30"` in `package.blood`. Pin the newest commit of `main`:
+It needs Blood 0.0.30 exactly: `toolchain: "0.0.30"` in `package.blood`. The port has the version of the JavaScript
+library it equals; use the newest [release](https://github.com/TurboDocx/html-to-docx-blood/releases):
 
 ```bash
-git ls-remote https://github.com/TurboDocx/html-to-docx-blood main
-blood pkg add https://github.com/TurboDocx/html-to-docx-blood --name html_to_docx --rev=<commit>
+blood pkg add github:TurboDocx/html-to-docx-blood@v1.25.0 --name html_to_docx
 ```
 
 ## Convert
