@@ -22,7 +22,7 @@
 An [Agent Skills](https://agentskills.io) plugin with two skills:
 
 - **`/turbodocx-sdk`** — Install the TurboDocx SDK and generate working integration code for **TurboSign** (digital signatures) and **Deliverable** (template-based document generation) in one command. Also supports **TurboPartner** (partner-portal provisioning) for TurboDocx reseller/integrator accounts. Supports JS/TS, Python, Go, PHP, Java, and Ruby.
-- **`/turbodocx-html-to-docx`** — Set up `@turbodocx/html-to-docx` to convert HTML to Word documents in Node.js/TypeScript projects.
+- **`/turbodocx-html-to-docx`** — Set up `@turbodocx/html-to-docx` to convert HTML to Word documents in Node.js/TypeScript projects, or its [Blood](https://github.com/anomalyco/blood) port in Blood projects.
 
 Works with any tool that supports the Agent Skills standard: Claude Code, GitHub Copilot, Cursor, OpenCode, OpenAI Codex CLI, Gemini CLI, and others.
 
@@ -64,7 +64,7 @@ Available skills:
 | Skill | What it does |
 |:------|:-------------|
 | **`turbodocx-sdk`** | Installs the TurboDocx SDK and generates working **TurboSign** + **Deliverable** integration code in JS/TS, Python, Go, PHP, Java, or Ruby. **TurboPartner** is also available via explicit shortcut for partner-portal use cases. |
-| **`turbodocx-html-to-docx`** | Sets up `@turbodocx/html-to-docx` to convert HTML strings to Word documents in Node.js/TypeScript projects. |
+| **`turbodocx-html-to-docx`** | Sets up `@turbodocx/html-to-docx` to convert HTML strings to Word documents in Node.js/TypeScript projects, or its Blood port in Blood projects. |
 
 ### Claude Code (plugin)
 

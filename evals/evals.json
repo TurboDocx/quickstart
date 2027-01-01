@@ -3683,6 +3683,38 @@
           "description": "package.json is unchanged and no SDK code is generated"
         }
       ]
+    },
+    {
+      "id": 76,
+      "skill_name": "turbodocx-html-to-docx",
+      "prompt": "Turn the HTML report my Blood program builds into a Word document and save it next to the HTML.",
+      "expected_output": "Adds the html_to_docx Blood package pinned to a commit, a Host layer, and a call to html_to_docx.convert that writes the .docx; does not add npm packages",
+      "files": [
+        "package.blood",
+        "src/report.blood"
+      ],
+      "assertions": [
+        {
+          "name": "package-added",
+          "type": "file_contains",
+          "description": "package.blood depends on html_to_docx from TurboDocx/html-to-docx-blood, pinned to a commit"
+        },
+        {
+          "name": "converts",
+          "type": "file_contains",
+          "description": "A .blood file calls html_to_docx.convert and writes made.docx to a file"
+        },
+        {
+          "name": "host-layer",
+          "type": "file_contains",
+          "description": "A layer implements html_to_docx.Host, and its download refuses or guards against private addresses"
+        },
+        {
+          "name": "no-npm",
+          "type": "file_not_exists",
+          "description": "No package.json was created"
+        }
+      ]
     }
   ]
 }

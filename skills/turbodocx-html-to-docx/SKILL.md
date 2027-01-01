@@ -1,9 +1,9 @@
 ---
 name: turbodocx-html-to-docx
-description: Set up @turbodocx/html-to-docx to convert HTML to Microsoft Word (.docx) documents in a Node.js project. Use this skill when the user wants to generate DOCX files from HTML, add document generation to their app, convert HTML templates to Word documents, or integrate TurboDocx html-to-docx into their project. Also trigger for mentions of HTML-to-Word, HTML-to-DOCX, document generation, report generation from HTML, or any request involving the @turbodocx/html-to-docx package.
+description: Set up @turbodocx/html-to-docx to convert HTML to Microsoft Word (.docx) documents in a Node.js project, or its port in a Blood project. Use this skill when the user wants to generate DOCX files from HTML, add document generation to their app, convert HTML templates to Word documents, or integrate TurboDocx html-to-docx into their project. Also trigger for mentions of HTML-to-Word, HTML-to-DOCX, document generation, report generation from HTML, or any request involving the @turbodocx/html-to-docx package or html-to-docx in the Blood language.
 metadata:
   author: TurboDocx
-  version: "1.2.0"
+  version: "1.3.0"
 license: MIT
 ---
 
@@ -34,7 +34,9 @@ Use Glob to check what kind of project this is:
    - Drop in a `<script src="...">` referencing either a hosted copy or a CDN build, and generate a minimal working example tailored to the user's page.
    - Skip Phases 2-4 below; the browser path is install-less.
 
-3. **Neither** — no `package.json` and no HTML files. Ask the user which environment they're targeting (Node.js, bundler, or static HTML) before proceeding, and recommend server-side as the default.
+3. **Blood project** — `package.blood` exists in the root. Read `references/blood.md`, add the package, and write the conversion and its `Host` where the project keeps such code. Run `blood check --all-errors` and convert one document to prove it. Skip Phases 2-4; in Phase 5, print the summary only.
+
+4. **None of these** — no `package.json`, no `package.blood` and no HTML files. Ask the user which environment they're targeting (Node.js, bundler, static HTML, or Blood) before proceeding, and recommend server-side as the default.
 
 ## Phase 2: Install the Package
 
