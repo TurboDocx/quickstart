@@ -8,7 +8,7 @@ An [Agent Skills](https://agentskills.io) plugin containing two skills for Turbo
 
 1. **`/turbodocx-sdk`** — Detects the user's project language, asks whether they need TurboSign (digital signatures), Deliverable (template-based document generation), or both, then installs the SDK, configures environment variables, and generates working integration code. Also supports TurboPartner (partner-portal provisioning) via the explicit `turbopartner` shortcut for reseller/integrator accounts. Supports JS/TS, Python, Go, PHP, Java, and Ruby.
 
-2. **`/turbodocx-html-to-docx`** — Sets up `@turbodocx/html-to-docx` in a Node.js/TypeScript project to convert HTML strings to Word documents. Installs the package, creates a helper module, and generates framework-appropriate integration code.
+2. **`/turbodocx-html-to-docx`** — Sets up `@turbodocx/html-to-docx` in a Node.js/TypeScript project to convert HTML strings to Word documents. Installs the package, creates a helper module, and generates framework-appropriate integration code. In a Blood project it sets up the Blood port instead.
 
 Both skills are *build-time* — they embed code into the user's project. For *runtime* agent access, `turbodocx-sdk` also covers connecting an assistant to the TurboDocx MCP server (`https://mcp.turbodocx.com/mcp`, API key as a Bearer header): `skills/turbodocx-sdk/references/mcp.md`, sourced from the Docs page `docs/Integrations/Claude-MCP.md`.
 
@@ -32,6 +32,7 @@ skills/
     SKILL.md                        # Skill instructions
     references/
       usage.md                      # API reference and code examples
+      blood.md                      # The Blood port: install, example, gotchas
 evals/
   evals.json                        # Test prompts for both skills
 ```
